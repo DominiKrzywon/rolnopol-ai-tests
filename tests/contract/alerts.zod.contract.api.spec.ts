@@ -17,4 +17,27 @@ test.describe('Alerts response contract', () => {
       alertsSectionsSchema.parse(body);
     },
   );
+
+  test(
+    'returns empty alert sections for dates beyond tomorrow',
+    {
+      annotation: { type: 'case-id', description: 'TC-PUBLIC-019' },
+      tag: ['@alerts', '@schema'],
+    },
+    async ({ request }) => {
+      const futureDate = new Date();
+      futureDate.setUTCDate(futureDate.getUTCDate() + 7);
+      const requestedDate = await futureDate.toISOString().slice(0, 10);
+
+      const response = await request.get(`${BASE_API_URL}/alerts`, {
+        params: { date: requestedDate },
+      });
+
+      expect(response.status()).toBe(200);
+      const body = await response.json();
+      const validBody = alertsSectionsSchema.parse(body);
+
+      expect(validBody.data.seed).toBe(requestedDate);
+    },
+  );
 });

@@ -18,5 +18,7 @@ export const alertsSectionsSchema = z.object({
         alerts: z.array(alertSchema),
       }),
     ),
+    seed: z.string(),
   }),
+  message: z.string(),
 });

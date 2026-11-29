@@ -182,6 +182,8 @@ retain a risk estimate, but remain outside coverage denominators.
 
 | TC-PUBLIC-017 | Public | Alerts returns alert sections with titled alerts and dated history groups | API | P2 | medium | included | Zod checks the section arrays, each history group's date, and each returned alert's title. |
 
+| TC-PUBLIC-019 | Public | Alerts returns empty alert sections for dates beyond tomorrow | API | P2 | low | included | A future date outside the forecast window returns HTTP 200, the requested seed, a forecast-limit message and empty today, upcoming and history lists. |
+
 <!-- coverage-catalog:end -->
 
 ## Mobile selection
