@@ -97,7 +97,10 @@ For the full suite, fill the `DEMO_USER_*` and `EMPTY_USER_*` values from
 `npm run coverage:run`. Use an instance intended for testing: tests create and
 modify data. Mobile profiles emulate browsers, not physical phones.
 
-CI is [manually triggered](.github/workflows/playwright-e2e-tests.yml). It uses
+CI runs the Vitest suite immediately after installing dependencies. This checks
+the tracked `.env.example`, configuration access, and response contracts
+without account credentials or a running server.
+The [workflow](.github/workflows/playwright-e2e-tests.yml) starts manually and uses
 the same pinned application source and patch, started through npm, with its own
 account settings; local `.env` is not uploaded. Run test commands in a second
 terminal from the test repository root.

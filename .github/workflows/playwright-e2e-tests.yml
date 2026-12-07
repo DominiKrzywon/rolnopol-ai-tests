@@ -24,6 +24,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run fast unit and environment checks
+        run: npm run test:unit
+
       - name: Check formatting (non-TS)
         run: npm run format:check
 
@@ -35,9 +38,6 @@ jobs:
 
       - name: Test coverage tooling
         run: npm run coverage:test
-
-      - name: Unit tests
-        run: npm run test:unit
 
       - name: Validate scenario catalog and collected IDs
         run: npm run coverage:validate
