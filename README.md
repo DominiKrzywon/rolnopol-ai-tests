@@ -6,7 +6,7 @@ login test; the full suite also needs configured demo accounts.
 
 ## Quick Start
 
-Requires Git, Node.js 22 (matching CI) and npm. Both local execution and CI
+Requires Git, Node.js 26 (matching CI) and npm. Both local execution and CI
 start the application with npm on http://localhost:3000.
 
 ### 1. Install the tests
@@ -81,9 +81,16 @@ Each execution replaces the latest results.
 | Pixel 5 navigation     | `npm run coverage:run -- --project=mobile-pixel-5`   |
 | iPhone 13 navigation   | `npm run coverage:run -- --project=mobile-iPhone-13` |
 | Quality checks         | `npm run check:ci`                                   |
-| Offline unit tests     | `npm run test:unit`                                  |
+| TypeScript unit tests  | `npm run test:unit`                                  |
+| Watch unit tests       | `npm run test:unit:watch`                            |
+| Live staff API tests   | `npm run test:staff:live`                            |
 | Validate scenario IDs  | `npm run coverage:validate`                          |
 | Open Playwright report | `npm run test:report`                                |
+
+Vitest runs the helper and schema tests in `tests/unit`. To run one file,
+use `npm run test:unit -- tests/unit/balance.test.ts`. For real HTTP responses,
+start Rolnopol and set `BASE_URL` as described above. The live staff tests
+create their own users and validate both empty and populated lists.
 
 For the full suite, fill the `DEMO_USER_*` and `EMPTY_USER_*` values from
 `.env.example` with accounts matching your application instance, then run

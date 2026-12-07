@@ -110,7 +110,7 @@ An optional backend pilot is separate from scenario coverage:
 npm run coverage:app-code
 ```
 
-Requires Node.js 22+ and an adjacent `../rolnopol` checkout with dependencies
+Requires Node.js 26 and an adjacent `../rolnopol` checkout with dependencies
 (or `-- --app path/to/rolnopol`). Runs farm/financial API specs against a temporary
 application copy and writes `coverage-report/app-code/index.html`,
 `summary.json`, and `lcov.info`. Its scope is 14 backend files, excluding the

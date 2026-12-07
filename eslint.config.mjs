@@ -66,7 +66,7 @@ export default [
   },
   eslintPluginPrettierRecommended,
   {
-    files: ['scripts/coverage/**/*.mjs', 'tests/unity/**/*.mjs'],
+    files: ['scripts/coverage/**/*.mjs', 'tests/unit/**/*.ts'],
     rules: {
       '@typescript-eslint/explicit-function-return-type': 'off',
       ...Object.fromEntries(

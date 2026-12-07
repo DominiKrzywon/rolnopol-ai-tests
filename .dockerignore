@@ -1,5 +1,7 @@
 node_modules
-.git.env
+.git
+.env
+.local
 .env.ai
 playwright/.auth
 playwright-report

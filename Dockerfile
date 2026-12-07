@@ -1,10 +1,10 @@
-FROM mcr.microsoft.com/playwright:v1.58.2-jammy
+FROM node:26-bookworm
 
 WORKDIR /app
 
 # Copy and install dependencies
 COPY package*.json ./
-RUN npm install
+RUN npm ci && npx playwright install --with-deps chromium webkit
 
 # Copy test files
 COPY . .

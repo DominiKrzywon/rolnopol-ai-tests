@@ -12,6 +12,7 @@ TEST_CASES.md owns the scenario catalog. Personal learning notes are maintained 
 | [challenging-assumptions](../.agents/skills/challenging-assumptions/SKILL.md)                 | Challenge assumptions, offer counterarguments, and propose small experiments |
 | [refining-implementation](../.agents/skills/refining-implementation/SKILL.md)                 | Propose a clearer implementation without unnecessary abstractions            |
 | [playwright-test-automation](../.agents/skills/playwright-test-automation/SKILL.md)           | Design and implement UI/API tests                                            |
+| [testing-feature-changes](../.agents/skills/testing-feature-changes/SKILL.md)                 | Cover changed behavior with focused happy-path and negative unit tests       |
 | [playwright-cli](../.agents/skills/playwright-cli/SKILL.md)                                   | Optional browser exploration                                                 |
 | [static-code-analysis-typescript](../.agents/skills/static-code-analysis-typescript/SKILL.md) | Maintain existing TypeScript, ESLint, Prettier, and CI checks                |
 | [tech-debt-analysis](../.agents/skills/tech-debt-analysis/SKILL.md)                           | Prioritize small framework improvements                                      |

@@ -40,8 +40,7 @@ test.describe('Financial functionality tests', () => {
 
       await financialPage.goto();
 
-      const balanceBefore = await financialPage.getBalance();
-      expect(balanceBefore).toEqual(amountAtStart);
+      await expect.poll(() => financialPage.getBalance()).toBe(amountAtStart);
 
       // Record an expense and verify its balance impact
       await financialPage.addTransaction({
@@ -55,8 +54,9 @@ test.describe('Financial functionality tests', () => {
         expectedSuccessMessage,
       );
 
-      const balanceAfter = await financialPage.getBalance();
-      expect(balanceAfter).toBeCloseTo(balanceBefore - amount, 1);
+      await expect
+        .poll(() => financialPage.getBalance())
+        .toBe(amountAtStart - amount);
 
       await expect(financialPage.currentBalance).toContainText('ROL');
       await expect(financialPage.totalIncome).not.toBeEmpty();

@@ -2,7 +2,7 @@ import { type APIResponse, expect } from '@playwright/test';
 import type { ApiEnvelope } from 'src/models/ApiResponse';
 
 export async function expectApiSuccess<T = unknown>(
-  response: APIResponse,
+  response: Pick<APIResponse, 'url' | 'status' | 'json'>,
   expectedStatus: number,
 ): Promise<ApiEnvelope<T>> {
   const context = `${response.url()} (HTTP ${response.status()})`;
