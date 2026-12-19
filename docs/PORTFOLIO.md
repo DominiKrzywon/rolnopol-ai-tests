@@ -1,9 +1,11 @@
 # Public QA dashboard
 
-The [offline snapshot](assets/portfolio.html) shows an archived local matrix
-replay. Download the file and open it locally. A public deployment adds
-the last ten attempts, including failed attempts in the retained history.
-The newest successful matrix run supplies the dashboard metrics.
+[Open the live dashboard](https://dominikrzywon.github.io/rolnopol-ai-tests/) · [Scenario explorer](https://dominikrzywon.github.io/rolnopol-ai-tests/#coverage) · [Run history](https://dominikrzywon.github.io/rolnopol-ai-tests/#history)
+
+The latest successful matrix run supplies the dashboard metrics. History
+includes up to ten attempts, including failed attempts. For offline use,
+open `docs/assets/portfolio.html` from a local checkout. That file shows
+an archived local replay.
 
 ## Enable GitHub Pages
 
@@ -12,9 +14,7 @@ The newest successful matrix run supplies the dashboard metrics.
    the repository variable `PORTFOLIO_ENABLED` with value `true`.
 3. Dispatch **Playwright Tests** on `main` with `execution=matrix`.
    AI diagnostics are optional and can stay disabled.
-4. Open **Publish QA portfolio** and follow the deployment URL. With the
-   default domain it should be https://dominikrzywon.github.io/rolnopol-ai-tests/.
-   Once the deployment is available, use its URL in the README and CV.
+4. Open **Publish QA portfolio** and follow the deployment URL.
 
 Pages receives one standalone HTML file in a temporary GitHub Pages artifact.
 The deployment job alone gets Pages write and OIDC permissions. Set the

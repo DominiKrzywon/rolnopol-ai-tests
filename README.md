@@ -1,16 +1,24 @@
 # Rolnopol · QA Automation Framework
 
 [![Playwright Tests](https://github.com/DominiKrzywon/rolnopol-ai-tests/actions/workflows/playwright-e2e-tests.yml/badge.svg?branch=main)](https://github.com/DominiKrzywon/rolnopol-ai-tests/actions/workflows/playwright-e2e-tests.yml)
-**Playwright · TypeScript · Zod · Vitest · GitHub Actions**
+[![Live dashboard](https://img.shields.io/badge/Live%20dashboard-126454?style=flat&logo=githubpages&logoColor=white)](https://dominikrzywon.github.io/rolnopol-ai-tests/)
+
+[![Playwright](https://img.shields.io/badge/Playwright-247342?style=flat-square)](playwright.config.ts)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
+[![Zod](https://img.shields.io/badge/Zod-304B83?style=flat-square&logo=zod&logoColor=white)](tests/contract/marketplace.zod.contract.api.spec.ts)
+[![Vitest](https://img.shields.io/badge/Vitest-475D18?style=flat-square&logo=vitest&logoColor=white)](tests/unit/)
+[![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-1559A8?style=flat-square&logo=githubactions&logoColor=white)](.github/workflows/playwright-e2e-tests.yml)
 
 How do you prove a marketplace purchase actually transferred ownership?
 This framework exercises the [Rolnopol](https://github.com/jaktestowac/rolnopol)
 application through browser and API tests. It tracks each business scenario
 from a catalog entry to the execution evidence across three CI runners.
 
-**[Explore the dashboard](#interactive-report)** · [CI run](https://github.com/DominiKrzywon/rolnopol-ai-tests/actions/runs/50531388577) · [Test strategy](docs/TEST_PLAN.md) · [Run locally](#quick-start)
+**[Open live dashboard](https://dominikrzywon.github.io/rolnopol-ai-tests/)** · [Run history](https://dominikrzywon.github.io/rolnopol-ai-tests/#history) · [Scenarios](https://dominikrzywon.github.io/rolnopol-ai-tests/#coverage) · [CI runs](https://github.com/DominiKrzywon/rolnopol-ai-tests/actions/workflows/playwright-e2e-tests.yml) · [Test strategy](docs/TEST_PLAN.md) · [Run locally](#quick-start)
 
-[![Scenario dashboard showing runner timing and coverage by area from a sequential local matrix replay](docs/assets/runner-dashboard.png)](docs/assets/runner-dashboard.png)
+[![Scenario dashboard showing runner timing and coverage by area from a sequential local matrix replay](docs/assets/runner-dashboard.png)](https://dominikrzywon.github.io/rolnopol-ai-tests/)
+
+_The screenshot shows a sequential local replay. Click it for the latest successful CI matrix run._
 
 ## A test worth reviewing
 
@@ -30,16 +38,16 @@ API. The field must appear in the buyer's inventory and disappear from the selle
 
 ## Interactive report
 
-[Download the standalone dashboard](https://raw.githubusercontent.com/DominiKrzywon/rolnopol-ai-tests/main/docs/assets/portfolio.html)
-and open the saved HTML in a browser. Search for `TC-JOURNEY-002` or select
-**Explore gaps** to inspect the unimplemented chart scenario. This snapshot
-uses a sequential local matrix replay. The [CI report guide](docs/PORTFOLIO.md)
-explains how the hosted dashboard updates.
+[Open the scenario explorer](https://dominikrzywon.github.io/rolnopol-ai-tests/#coverage) and search for
+`TC-JOURNEY-002` to find the two-user purchase test. Select **Explore gaps**
+on the [dashboard](https://dominikrzywon.github.io/rolnopol-ai-tests/) to see planned cases. The
+[run history](https://dominikrzywon.github.io/rolnopol-ai-tests/#history) shows recent attempts and links to their
+GitHub Actions results. [How the dashboard updates](docs/PORTFOLIO.md)
 
 <details>
 <summary>Preview the marketplace scenarios</summary>
 
-![Scenario explorer filtered to Marketplace](docs/assets/marketplace-cases.png)
+[![Scenario explorer filtered to Marketplace](docs/assets/marketplace-cases.png)](https://dominikrzywon.github.io/rolnopol-ai-tests/#coverage)
 
 </details>
 
