@@ -1,8 +1,98 @@
-# Rolnopol ATF
+# Rolnopol · QA Automation Framework
 
-Playwright and TypeScript tests for the Rolnopol learning application: API,
-desktop UI and selected mobile browser profiles. Start with a healthcheck and
-login test. Local runs prepare a demo account automatically.
+[![Playwright Tests](https://github.com/DominiKrzywon/rolnopol-ai-tests/actions/workflows/playwright-e2e-tests.yml/badge.svg?branch=main)](https://github.com/DominiKrzywon/rolnopol-ai-tests/actions/workflows/playwright-e2e-tests.yml)
+**Playwright · TypeScript · Zod · Vitest · GitHub Actions**
+
+How do you prove a marketplace purchase actually transferred ownership?
+This framework exercises the [Rolnopol](https://github.com/jaktestowac/rolnopol)
+application through browser and API tests. It tracks each business scenario
+from a catalog entry to the execution evidence across three CI runners.
+
+**[Explore the dashboard](#interactive-report)** · [CI run](https://github.com/DominiKrzywon/rolnopol-ai-tests/actions/runs/50531388577) · [Test strategy](docs/TEST_PLAN.md) · [Run locally](#quick-start)
+
+[![Scenario dashboard showing runner timing and coverage by area from a sequential local matrix replay](docs/assets/runner-dashboard.png)](docs/assets/runner-dashboard.png)
+
+## A test worth reviewing
+
+Follow **TC-JOURNEY-002** from the [scenario catalog](docs/TEST_CASES.md)
+to the [two-user purchase test](tests/auth/farm-setup.noauth.spec.ts).
+The seller and buyer use separate browser contexts. The seller creates a field
+and publishes an offer. The buyer funds the account and purchases that offer.
+After the UI confirms the purchase, the test queries both accounts through the
+API. The field must appear in the buyer's inventory and disappear from the seller's.
+
+| Engineering question                                                 | Implementation                                                                                      |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| How can tests run concurrently without sharing a login?              | [User fixtures](src/fixtures/auth.fixture.ts) and [data factories](src/factories/user.factory.ts)   |
+| What if a successful response has an invalid shape?                  | [Marketplace API contracts with Zod](tests/contract/marketplace.zod.contract.api.spec.ts)           |
+| What if one runner omits a test or reports a different revision?     | [Scope and provenance checks](scripts/coverage/merge.mjs)                                           |
+| How do we distinguish retries from inconsistent results across runs? | [Stability analysis](scripts/coverage/stability.mts) and [unit tests](tests/unit/stability.test.ts) |
+
+## Interactive report
+
+[Download the standalone dashboard](https://raw.githubusercontent.com/DominiKrzywon/rolnopol-ai-tests/main/docs/assets/portfolio.html)
+and open the saved HTML in a browser. Search for `TC-JOURNEY-002` or select
+**Explore gaps** to inspect the unimplemented chart scenario. This snapshot
+uses a sequential local matrix replay. The [CI report guide](docs/PORTFOLIO.md)
+explains how the hosted dashboard updates.
+
+<details>
+<summary>Preview the marketplace scenarios</summary>
+
+![Scenario explorer filtered to Marketplace](docs/assets/marketplace-cases.png)
+
+</details>
+
+## Execution evidence
+
+[GitHub Actions run 50531388577](https://github.com/DominiKrzywon/rolnopol-ai-tests/actions/runs/50531388577)
+used four workers per runner. The three Playwright jobs overlapped.
+
+| API                | Desktop             | Mobile              | First Playwright start to last finish |
+| ------------------ | ------------------- | ------------------- | ------------------------------------- |
+| 49 passed · 4.13 s | 72 passed · 39.87 s | 35 passed · 52.21 s | **58.71 s**                           |
+
+The 156 executions represent **154 unique test/project pairs** including
+setup. Each runner repeated the health check. The run confirmed **125 of
+126 catalog scenarios** with zero unexpected, flaky or skipped tests.
+The remaining gap is `TC-CHART-001`. The timing excludes CI preparation
+and report publishing. [Metric definitions](docs/REPORTING.md#metric-definitions)
+
+## CI architecture
+
+```mermaid
+flowchart LR
+  Q[Quality checks] --> P[Project planner]
+  H[(Run history)] --> P
+  P --> A[API runner]
+  P --> D[Desktop runner]
+  P --> M[Mobile runner]
+  A & D & M --> V[Validate and merge]
+  V --> H
+  V --> C[Scenario dashboard]
+  V -. Optional .-> T[AI failure triage]
+```
+
+The [planner](scripts/coverage/balance.mts) estimates project costs using
+recent durations. With at least three eligible runs it evaluates 81 assignments
+and keeps the original split unless another lowers the estimated peak load.
+This is a scheduling estimate. Runner startup and browser contention can
+change elapsed time. [How the matrix works](docs/REPORTING.md#multi-agent-ci)
+
+## Test architecture
+
+```mermaid
+flowchart TD
+  S[Scenario ID] --> UI[Desktop and mobile specs]
+  S --> API[API and contract specs]
+  UI --> PO[Page Objects]
+  API --> Z[Zod schemas]
+  UI & API --> F[Fixtures and user factories]
+  F --> R[Rolnopol]
+  PO --> R
+  API --> C[API clients]
+  C --> R
+```
 
 ## Quick Start
 
