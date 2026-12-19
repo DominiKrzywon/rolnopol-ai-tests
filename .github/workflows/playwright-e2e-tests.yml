@@ -11,6 +11,14 @@ on:
         options:
           - full
           - matrix
+      balance:
+        description: Balance matrix projects using recent successful runs
+        type: boolean
+        default: true
+      ai_diagnostics:
+        description: Send compact failure statistics to the configured OpenAI model
+        type: boolean
+        default: false
       workers:
         description: Playwright workers per runner
         type: choice
@@ -33,6 +41,7 @@ jobs:
   quality:
     name: Lint, Format & Type Check
     outputs:
+      plan: ${{ steps.plan.outputs.plan }}
       quality_ms: ${{ steps.quality-time.outputs.ms }}
     runs-on: ubuntu-26.04
     steps:
@@ -69,6 +78,25 @@ jobs:
       - name: Validate scenario catalog and collected IDs
         run: npm run coverage:validate
 
+      - name: Restore timing samples
+        if: inputs.execution == 'matrix' && inputs.balance
+        id: samples
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/actions/ci-history/restore.sh
+
+      - name: Plan matrix projects
+        id: plan
+        if: inputs.execution == 'matrix'
+        env:
+          RESTORED: ${{ steps.samples.outputs.restored }}
+          CI_PLAYWRIGHT_WORKERS: ${{ inputs.workers }}
+          COVERAGE_APP_VERSION: '1.128.0'
+        run: |
+          previous=()
+          if [[ "$RESTORED" == true ]]; then previous+=("$RUNNER_TEMP/ci-previous.json"); fi
+          node scripts/coverage/plan.mjs "${previous[@]}"
+
       - name: Measure quality checks
         id: quality-time
         run: echo "ms=$(( $(date +%s%3N) - JOB_START_MS ))" >> "$GITHUB_OUTPUT"
@@ -84,15 +112,10 @@ jobs:
     environment: dev
     timeout-minutes: 10
     env:
+      CI_PLAN: ${{ needs.quality.outputs.plan }}
       CI_SUITE: ${{ matrix.suite }}
       BASE_URL: http://localhost:3000
-      COVERAGE_APP_VERSION: '1.126.0'
-      EMPTY_USER_EMAIL: ${{ secrets.EMPTY_USER_EMAIL }}
-      EMPTY_USER_PASSWORD: ${{ secrets.EMPTY_USER_PASSWORD }}
-      EMPTY_USER_DISPLAY_NAME: ${{ vars.EMPTY_USER_DISPLAY_NAME }}
-      DEMO_USER_EMAIL: ${{ secrets.DEMO_USER_EMAIL }}
-      DEMO_USER_PASSWORD: ${{ secrets.DEMO_USER_PASSWORD }}
-      DEMO_USER_DISPLAY_NAME: ${{ vars.DEMO_USER_DISPLAY_NAME }}
+      COVERAGE_APP_VERSION: '1.128.0'
     steps:
       - name: Start job timer
         run: echo "JOB_START_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
@@ -100,11 +123,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      - name: Checkout Rolnopol 1.126.0
+      - name: Checkout Rolnopol 1.128.0
         uses: actions/checkout@v5
         with:
           repository: jaktestowac/rolnopol
-          ref: fb7fd89f4473f841cfa1560ce4979fe11b81bf6e
+          ref: 224c68dd6c31d5f1f14308cca7e5352f7fa1a20e
           path: .local/rolnopol
           persist-credentials: false
 
@@ -154,7 +177,7 @@ jobs:
 
           for attempt in {1..20}; do
             if curl --silent --show-error --fail --max-time 5 --output /dev/null "$healthcheck_url"; then
-              node -e "fetch(process.env.BASE_URL + '/api/v1/healthcheck').then(r => r.json()).then(r => { if (r.data.status !== 'healthy' || r.data.version !== '1.126.0') process.exit(1); }).catch(() => process.exit(1))"
+              node -e "fetch(process.env.BASE_URL + '/api/v1/healthcheck').then(r => r.json()).then(r => { if (r.data.status !== 'healthy' || r.data.version !== process.env.COVERAGE_APP_VERSION) process.exit(1); }).catch(() => process.exit(1))"
               echo "Service is ready"
               exit 0
             fi
@@ -174,7 +197,7 @@ jobs:
           start=$(date +%s%3N)
           echo "PREPARE_MS=$(( start - JOB_START_MS ))" >> "$GITHUB_ENV"
           status=0
-          npm run coverage:run || status=$?
+          npm run coverage:local || status=$?
           echo "COVERAGE_MS=$(( $(date +%s%3N) - start ))" >> "$GITHUB_ENV"
           exit "$status"
 
@@ -211,6 +234,14 @@ jobs:
           CI_MODE: full
         with:
           source: coverage-report
+
+      - name: Diagnose current failures
+        if: ${{ !cancelled() && inputs.ai_diagnostics && hashFiles('playwright-report-ci/ci-history/summary.json') != '' }}
+        continue-on-error: true
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+        run: node scripts/coverage/diagnose.mjs coverage-report
 
   aggregate:
     name: Combined scenario report
@@ -250,3 +281,11 @@ jobs:
           CI_MODE: matrix
         with:
           source: .local/matrix-report/coverage-report
+
+      - name: Diagnose current failures
+        if: ${{ !cancelled() && inputs.ai_diagnostics && hashFiles('playwright-report-ci/ci-history/summary.json') != '' }}
+        continue-on-error: true
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+        run: node scripts/coverage/diagnose.mjs .local/matrix-report/coverage-report

@@ -1,11 +1,13 @@
 import { expect, test } from 'vitest';
 
+import { schedule } from '../../scripts/coverage/balance.mjs';
 import {
   baseline,
   type CiRecord,
   historyLimit,
   updateHistory,
 } from '../../scripts/coverage/ci-records.mjs';
+import { defaultPlan, validatePlan } from '../../scripts/coverage/suites.mjs';
 
 const scope = 'workflow@refs/heads/main';
 const empty = { schemaVersion: 1, scope, records: [] };
@@ -81,4 +83,44 @@ test('uses a median only when comparable attempts exist', () => {
   expect(baseline([])).toBeNull();
   expect(baseline([8, 1, 7])).toBe(7);
   expect(baseline([8, 1, 7, 3])).toBe(5);
+});
+
+test('balances whole projects only after three matching complete samples', () => {
+  const rows = [1, 2, 3].map((n) => {
+    const r = record(n);
+    r.mode = 'matrix';
+    r.cases = [
+      {
+        id: 'TC-SAMPLE',
+        observations: Object.values(defaultPlan)
+          .flat()
+          .map((project) => ({
+            project,
+            status: 'passed',
+            durationMs: project === 'no-auth-tests' ? 80 : 20,
+            attempts: [],
+          })),
+      },
+    ];
+    return r;
+  });
+  const plan = (workers: number) =>
+    schedule(
+      rows,
+      workers,
+      rows[0].applicationVersion,
+      rows[0].playwrightVersion,
+    );
+  expect(plan(4).samples).toBe(0);
+  expect(plan(1).plan).not.toEqual(defaultPlan);
+  const chosen = plan(1).plan;
+  expect(Object.values(chosen).flat().sort()).toEqual(
+    Object.values(defaultPlan).flat().sort(),
+  );
+  expect(chosen.desktop).toContain('demo-user-tests');
+  expect(() =>
+    validatePlan({ ...chosen, api: ['api-tests', 'api-tests'] }),
+  ).toThrow(/assignment/);
+  rows[0].outcome = 'failure';
+  expect(plan(1).plan).toEqual(defaultPlan);
 });

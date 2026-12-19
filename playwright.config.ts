@@ -9,6 +9,7 @@ export const DEMO_USER_AUTH_FILE = 'playwright/.auth/user.json';
 
 export default defineConfig({
   testDir: './tests',
+  globalSetup: './src/config/local-demo.ts',
   timeout: 30 * 1000,
   fullyParallel: true,
   metadata: {

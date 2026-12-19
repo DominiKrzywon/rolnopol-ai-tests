@@ -370,6 +370,18 @@ test('CI restores full attempts, preserves failures and isolates timing baseline
     rows.map((r) => r.ci.previousCount),
     [0, 1, 0, 1],
   );
+  const stability = read('summary.json').stability;
+  assert.equal(stability.runCount, 3);
+  assert.equal(stability.findings[0].executed, 3);
+  assert.equal(stability.findings[0].failures, 1);
+  assert.match(
+    readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'),
+    /Pass and failure across runs/,
+  );
+  assert.match(
+    readFileSync(path.join(output, 'summary.html'), 'utf8'),
+    /33.3%/,
+  );
   assert.equal(rows[1].ci.outcome, 'failure');
   assert.equal(rows[3].ci.previousMedianMs, 30);
   assert.match(

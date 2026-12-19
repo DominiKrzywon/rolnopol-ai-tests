@@ -2,7 +2,7 @@
 
 Playwright and TypeScript tests for the Rolnopol learning application: API,
 desktop UI and selected mobile browser profiles. Start with a healthcheck and
-login test; the full suite also needs configured demo accounts.
+login test. Local runs prepare a demo account automatically.
 
 ## Quick Start
 
@@ -20,40 +20,43 @@ npx playwright install --with-deps chromium webkit
 
 ### 2. Start the application
 
-Use the same application commit and cookie patch as CI. From the test repository,
-prepare the application once (the ignored `.local` directory keeps its data):
+Keep a single checkout of Rolnopol 1.128.0 at
+`../../rolnopol-app/rolnopol` relative to the test repository. Set `ROLNOPOL_DIR` to use another path.
+For a fresh install only, run from the test repository:
 
 ```sh
-git clone https://github.com/jaktestowac/rolnopol.git .local/rolnopol
-git -C .local/rolnopol checkout --detach fb7fd89f4473f841cfa1560ce4979fe11b81bf6e
-git -C .local/rolnopol apply ../../patches/rolnopol-cookie.patch
-npm ci --prefix .local/rolnopol
+git clone https://github.com/jaktestowac/rolnopol.git ../../rolnopol-app/rolnopol
+git -C ../../rolnopol-app/rolnopol checkout --detach 224c68dd6c31d5f1f14308cca7e5352f7fa1a20e
+git -C ../../rolnopol-app/rolnopol apply "$PWD/patches/rolnopol-cookie.patch" "$PWD/patches/rolnopol-local.patch"
+npm ci --prefix ../../rolnopol-app/rolnopol
 ```
 
-Stop any previous application or container using port 3000. In Windows CMD,
-start the application in its own terminal:
-
-```cmd
-cd .local\rolnopol
-set NODE_ENV=test
-set PORT=3000
-npm run start
-```
-
-Use Ctrl+C to stop it; repeat only these start commands next time. On Linux,
-run `NODE_ENV=test PORT=3000 npm run start` from `.local/rolnopol`. Open
-[healthcheck](http://localhost:3000/api/v1/healthcheck): expect `healthy` and
-version `1.126.0`. The app is at [localhost:3000](http://localhost:3000).
-The shared patch omits false cookie attributes, fixing `secure=false` on HTTP.
-This is version 1.126.0 with a local patch, not an unchanged upstream release.
+Run `npm start` from the test repository or `npm run start` from the patched app. The framework launcher checks the version, both
+patches and port, then starts the local development database with immediate
+writes on port 3000. The local E2E override requires the local app changes
+to the development server and limiter. CI runs a disposable test database
+on each runner. Check [service health](http://localhost:3000/api/v1/healthcheck).
+Stop the server with Ctrl+C before starting another instance.
 
 ### 3. Configure the address
 
-For a fresh local setup, start the pinned application, then run
+**Fresh accounts.** From a second terminal at the test repository root run
+`npm run test:local` or `npm run coverage:local`. Both check the local
+version, create and verify fresh DEMO and EMPTY accounts and pass them to
+the test process without changing your existing `.env`. These commands use
+`BASE_URL` from the shell or default to http://localhost:3000. CI uses
+`coverage:local` on each runner. Generated accounts remain in the test
+database until it resets.
+
+Direct `npx playwright test` on localhost:3000 also prepares a fresh
+DEMO login in the setup project. Set `ROLNOPOL_DEMO_MODE=configured`
+to reuse an explicitly configured account. Local development data persists
+across restarts. Stop any previous server occupying port 3000.
+
+For a separate manual configuration, start the pinned application, then run
 `npm run demo:setup` from the test repository root. This registers and verifies
 two new test users and creates a Git-ignored `.env` for that database.
-The command refuses to overwrite an existing file. Keep the same database
-when restarting the app. Alternatively, copy `.env.example` to `.env` in your editor. Keep
+The command refuses to overwrite an existing file. After a test-mode restart, prefer the fresh-account commands above. Alternatively, copy `.env.example` to `.env` in your editor. Keep
 `BASE_URL=http://localhost:3000`. Account fields may stay empty for the two
 checks below: the login test creates its own user. `.env` is Git-ignored.
 
@@ -82,6 +85,8 @@ Each execution replaces the latest results.
 
 | Task                   | Command                                              |
 | ---------------------- | ---------------------------------------------------- |
+| Start patched app      | `npm run app:start`                                  |
+| Fresh test accounts    | `npm run coverage:local`                             |
 | Pixel 5 navigation     | `npm run coverage:run -- --project=mobile-pixel-5`   |
 | iPhone 13 navigation   | `npm run coverage:run -- --project=mobile-iPhone-13` |
 | Quality checks         | `npm run check:ci`                                   |

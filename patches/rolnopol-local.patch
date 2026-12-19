@@ -1,0 +1,45 @@
+diff --git a/api/index.js b/api/index.js
+index 298db96..d7a002e 100644
+--- a/api/index.js
++++ b/api/index.js
+@@ -1217,7 +1217,8 @@ if (require.main === module) {
+       notificationWebSocketService.attach(server);
+       greenhouseWebSocketService.attach(server);
+ 
+-      server.listen(port, () => {
++      const localE2E = process.env.NODE_ENV === "development" && process.env.ROLNOPOL_LOCAL_E2E === "1";
++      server.listen(port, localE2E ? "127.0.0.1" : undefined, () => {
+         logInfo(`🚀 Server running on port ${port}`);
+         logInfo(`📊 Environment: ${process.env.NODE_ENV || "development"}`);
+         logInfo(`📚 API Versions: ${Object.keys(versionMiddleware.getAllVersions()).join(", ")}`);
+diff --git a/api/limiters.js b/api/limiters.js
+index 47a49d5..a7776fb 100644
+--- a/api/limiters.js
++++ b/api/limiters.js
+@@ -21,7 +21,11 @@ const resolveMax = (max) => (IS_TEST_ENV ? TEST_SAFE_MAX_REQUESTS : max);
+  */
+ const apiLimiter = rateLimit({
+   windowMs: RATE_LIMIT_WINDOW_MS,
+-  max: resolveMax(RATE_LIMIT_MAX_REQUESTS),
++  max: (req) => {
++    const localE2E = process.env.NODE_ENV === "development" && process.env.ROLNOPOL_LOCAL_E2E === "1";
++    if (localE2E && req.socket.remoteAddress === "127.0.0.1") return HIGH_RATE_LIMIT_MAX_REQUESTS;
++    return resolveMax(RATE_LIMIT_MAX_REQUESTS);
++  },
+   message: {
+     success: false,
+     error: "Too many requests from this IP, please try again later.",
+diff --git a/package.json b/package.json
+index f68905d..956e6e4 100644
+--- a/package.json
++++ b/package.json
+@@ -4,7 +4,8 @@
+   "description": "A Rolnopol app with JSON database, authentication, and admin panel",
+   "main": "api/index.js",
+   "scripts": {
+-    "start": "node ./api/index.js",
++    "start": "npm run start:e2e",
++    "start:e2e": "cross-env NODE_ENV=development ROLNOPOL_LOCAL_E2E=1 JSON_DB_WRITE_DEBOUNCE_MS=0 node ./api/index.js",
+     "start-debug": "cross-env DEBUG_MODE=true node ./api/index.js",
+     "dev": "node ./api/index.js",
+     "farmstay": "node ./external-services/farm-stay/start-all.js",

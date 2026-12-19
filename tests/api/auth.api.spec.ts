@@ -10,7 +10,7 @@ import { prepareRandomUser } from 'src/factories/user.factory';
 import { expect, test } from 'src/fixtures/auth.fixture';
 import { loginErrorSchema, loginSuccessSchema } from 'src/schemas/auth.zod';
 
-import { getDemoUserData, User } from '../../src/models/User';
+import { User } from '../../src/models/User';
 
 test.describe('Authentication API', () => {
   test.describe('Registration', () => {
@@ -81,13 +81,10 @@ test.describe('Authentication API', () => {
         annotation: { type: 'case-id', description: 'TC-AUTH-003' },
         tag: ['@api', '@auth', '@validation', '@negative'],
       },
-      async ({ request }) => {
-        // Arrange
-        const existingUser = getDemoUserData();
-
+      async ({ request, registeredUser }) => {
         // Act
         const response = await registerUser(request, {
-          email: existingUser.email,
+          email: registeredUser.email,
           password: 'whatever123',
           displayName: 'Whatever',
         });
@@ -158,11 +155,10 @@ test.describe('Authentication API', () => {
         annotation: { type: 'case-id', description: 'TC-AUTH-006' },
         tag: ['@api', '@auth', '@login', '@negative'],
       },
-      async ({ request }) => {
+      async ({ request, registeredUser }) => {
         // Arrange
-        const user = getDemoUserData();
         const invalidCredentials: User = {
-          email: user.email,
+          email: registeredUser.email,
           password: 'wrongPassword123',
         };
 

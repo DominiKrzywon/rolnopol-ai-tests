@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { diagnose, evidenceForModel } from './diagnose.mjs';
 import { combine } from './merge.mjs';
 import { matrixSuites, suiteProjects } from './suites.mts';
 
@@ -8,16 +9,18 @@ const identity = { run: '40', attempt: '1' };
 const snapshot = { revision: 'abc', fingerprint: 'test-source' };
 const inventory = {
   snapshot,
-  tests: [...new Set(matrixSuites.flatMap(suiteProjects))].map((project) => ({
-    project,
-    infrastructure: project === 'setup-demo-user',
-    caseIds: [project],
-  })),
+  tests: [...new Set(matrixSuites.flatMap((s) => suiteProjects(s)))].map(
+    (project) => ({
+      project,
+      infrastructure: project === 'setup-demo-user',
+      caseIds: [project],
+    }),
+  ),
 };
-function fixture() {
+function fixture(plan) {
   return Object.fromEntries(
     matrixSuites.map((suite, index) => {
-      const projects = suiteProjects(suite).map((name) => ({
+      const projects = suiteProjects(suite, plan).map((name) => ({
         name,
         repeatEach: 1,
       }));
@@ -42,7 +45,8 @@ function fixture() {
       const coverage = {
         ...snapshot,
         runId: suite,
-        applicationVersion: '1.126.0',
+        plan,
+        applicationVersion: '1.128.0',
       };
       return [
         suite,
@@ -120,3 +124,51 @@ for (const [label, mutate] of [
     );
   });
 }
+
+test('diagnostics only send bounded case evidence and preserve results on provider errors', async () => {
+  const raw = fixture().api.run;
+  const entry = raw.suites[0].specs[0].tests[1];
+  entry.status = 'unexpected';
+  entry.annotations = [{ type: 'case-id', description: 'TC-AUTH-003' }];
+  entry.results = [
+    { status: 'failed', error: { message: '429 private-data' } },
+  ];
+  const input = evidenceForModel({ stability: { findings: [] } }, raw);
+  assert.deepEqual(input.failures[0].categories, ['rate-limit']);
+  assert.match(await diagnose(input, {}), /No request sent/);
+  const env = { OPENAI_API_KEY: 'fake', OPENAI_MODEL: 'test' };
+  const outcome = await diagnose(input, env, async (url, request) => {
+    assert.ok(!request.body.includes('private-data'));
+    assert.equal(JSON.parse(request.body).store, false);
+    return Response.json({
+      output: [
+        { content: [{ type: 'output_text', text: 'Check throttling' }] },
+      ],
+    });
+  });
+  assert.equal(outcome, 'Check throttling');
+  assert.match(
+    await diagnose(input, env, async () => new Response(null, { status: 429 })),
+    /HTTP 429/,
+  );
+  assert.match(
+    await diagnose({ failures: [], globalErrors: 0 }, env, async () => {
+      throw new Error();
+    }),
+    /No request sent/,
+  );
+});
+
+test('merges redistributed projects only when every runner reports the same assignment', () => {
+  const plan = {
+    api: ['api-tests', 'no-auth-tests'],
+    desktop: ['demo-user-tests', 'isolated-user-tests', 'smoke-tests'],
+    mobile: ['mobile-iPhone-13', 'mobile-pixel-5'],
+  };
+  const parts = fixture(plan);
+  const { matrix } = combine(parts, inventory, identity);
+  assert.deepEqual(matrix.plan, plan);
+  assert.equal(matrix.unique, 9);
+  delete parts.mobile.run.config.metadata.coverage.plan;
+  assert.throws(() => combine(parts, inventory, identity), /inconsistent/);
+});

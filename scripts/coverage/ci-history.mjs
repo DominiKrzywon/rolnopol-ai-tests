@@ -46,6 +46,7 @@ export function makeRecord(source, env) {
     workflowRun: env.GITHUB_RUN_ID,
     attempt: env.GITHUB_RUN_ATTEMPT,
     mode,
+    plan: matrix?.plan,
     revision: provenance.revision,
     fingerprint: provenance.fingerprint,
     applicationVersion: provenance.applicationVersion,
@@ -81,7 +82,11 @@ function analysisInput(r) {
           revision: r.revision,
           fingerprint: r.fingerprint,
           applicationVersion: r.applicationVersion,
-          command: ['coverage:run', r.mode],
+          command: [
+            'coverage:run',
+            r.mode,
+            ...(r.plan ? [JSON.stringify(r.plan)] : []),
+          ],
         },
         environment: 'GitHub Actions ' + r.mode,
         workers: r.workers,
@@ -209,6 +214,32 @@ export function saveHistory({ source, previous, output, env }) {
           ].join(' | ') +
           ' |',
       ),
+    '',
+    '### Stability signals · Comparable attempts · ' +
+      summary.stability.runCount,
+    '',
+    ...(summary.stability.findings.length
+      ? [
+          '| Case | Project | Observation | Failed / executed | Retry recoveries |',
+          '| --- | --- | --- | ---: | ---: |',
+          ...summary.stability.findings
+            .slice(0, 10)
+            .map(
+              (row) =>
+                '| ' +
+                [
+                  row.id,
+                  row.project,
+                  row.signals.join(', '),
+                  row.failures + '/' + row.executed,
+                  row.retries,
+                ].join(' | ') +
+                ' |',
+            ),
+          '',
+          'Top 10 by affected attempts. Each attempt counts once. Skips and interruptions are excluded.',
+        ]
+      : ['No failures or retry recoveries observed in this group.']),
     '',
     'Open summary.html in the history artifact for all retained attempts.',
     '',

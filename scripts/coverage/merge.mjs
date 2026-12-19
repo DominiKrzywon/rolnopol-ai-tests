@@ -4,9 +4,18 @@ import path from 'node:path';
 import { summarizeTiming } from '../timing.mts';
 import { flattenResults } from './model.mjs';
 import { loadPlaywrightLinks } from './playwright-links.mjs';
-import { checkScope, matrixSuites, suiteProjects } from './suites.mts';
+import {
+  checkScope,
+  defaultPlan,
+  matrixSuites,
+  suiteProjects,
+  validatePlan,
+} from './suites.mts';
 
 export function combine(parts, inventory, identity) {
+  const plan = validatePlan(
+    parts.api?.run.config.metadata.coverage.plan ?? defaultPlan,
+  );
   const keys = inventory.tests.map(
     (t) => t.project + ':' + (t.infrastructure ? 'setup' : t.caseIds[0]),
   );
@@ -32,6 +41,8 @@ export function combine(parts, inventory, identity) {
     version ??= data.applicationVersion;
     workers ??= data.workers;
     if (
+      JSON.stringify(validatePlan(provenance.plan ?? defaultPlan)) !==
+        JSON.stringify(plan) ||
       !data.runId ||
       runIds.has(data.runId) ||
       timing.runId !== data.runId ||
@@ -84,9 +95,9 @@ export function combine(parts, inventory, identity) {
       if (test.projectName === 'health-check') healthChecks++;
       return test.projectName + ':' + (setup ? 'setup' : ids[0].description);
     });
-    checkScope(suite, keys, observed);
+    checkScope(suite, keys, observed, plan);
     observed.forEach((key) => unique.add(key));
-    for (const name of suiteProjects(suite)) {
+    for (const name of suiteProjects(suite, plan)) {
       const project = run.config.projects.find((p) => p.name === name);
       if (!project || project.repeatEach !== 1)
         throw new Error(suite + ': invalid project ' + name);
@@ -135,6 +146,7 @@ export function combine(parts, inventory, identity) {
     throw new Error('Incomplete matrix scope');
   const matrix = {
     ...identity,
+    plan,
     executions: rows.reduce((n, r) => n + r.total, 0),
     unique: unique.size,
     healthChecks,

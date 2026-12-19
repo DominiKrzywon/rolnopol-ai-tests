@@ -6,6 +6,17 @@ const escape = (value) =>
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
 
+function stabilityPanel(stability) {
+  if (!stability) return '';
+  const rows = stability.findings
+    .map(
+      (row) =>
+        `<tr><th scope="row">${escape(row.id)}<br>${escape(row.project)}</th><td>${escape(row.signals.join(' · '))}</td><td>${row.failures}/${row.executed} (${((100 * row.failures) / row.executed).toFixed(1)}%)</td><td>${row.retries}</td><td><details><summary>${row.affected.length} affected</summary>${row.affected.map(escape).join(', ')}</details></td></tr>`,
+    )
+    .join('');
+  return `<section class="panel" style="padding:16px;margin-bottom:16px"><h2>Stability signals · Comparable runs · ${stability.runCount}</h2><p>Latest configuration. Each run counts once per case and project. A failure takes precedence over a pass. Skips and interruptions are excluded.</p>${rows ? '<div class="scroll"><table><thead><tr><th>Case / project</th><th>Observation</th><th>Failed / executed</th><th>Retry recoveries</th><th>Run IDs</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p>No failures or retry recoveries observed in this group.</p>'}</section>`;
+}
+
 export function renderSummaryHtml(summary) {
   const ciMode = Boolean(summary.repository);
   const github = (ci) =>
@@ -122,6 +133,7 @@ export function renderSummaryHtml(summary) {
 <div class="card"><span>Latest run · failed observations</span><strong class="${latest?.counts.failed ? 'fail' : ''}">${latest ? latest.counts.failed || 0 : '—'}</strong></div>
 <div class="card"><span>Latest run · global errors</span><strong class="${latest?.globalErrors ? 'fail' : ''}">${latest ? latest.globalErrors : '—'}</strong></div>
 </section>
+${stabilityPanel(summary.stability)}
 <div class="panel">${summary.runs.length ? `<div class="scroll" tabindex="0" role="region" aria-label="Archived run results"><table><caption>All archived runs · dates in UTC</caption><thead><tr><th scope="col">Date</th><th scope="col">Test source</th><th scope="col">Observed scope</th><th scope="col">Pass</th><th scope="col">Fail</th><th scope="col">Flaky</th><th scope="col">Skip</th><th scope="col">Other</th><th scope="col">Run (s)</th><th scope="col">Errors</th><th scope="col">Changed</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">No archived runs. Run <code>npm run coverage:archive</code> after <code>npm run coverage:run</code>, then regenerate this summary.</p>'}</div>
 <div class="notes"><p>Counts include repetitions. Scope counts unique case/project pairs. Health cases are included; setup and excluded cases are omitted. Other outcomes expand to their original categories. Run duration is wall-clock time, including setup.</p><p>Changed compares observed scope and test source with the previous row. Historical outcomes do not establish current coverage, a regression cause, or test stability. ${ciMode ? 'Execution details include setup in Playwright totals. Baselines use earlier successful runs with matching conditions and no skips or flaky outcomes.' : 'Application version is omitted.'}</p><p>${ciMode ? 'Automatically updated by GitHub Actions.' : 'Refresh with <code>npm run coverage:summary</code>.'} Source data: <a href="summary.json">summary.json</a> · <a href="history.md">Detailed history</a>.</p></div>
 </main></body></html>`;

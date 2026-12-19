@@ -21,7 +21,7 @@ import {
 } from './model.mjs';
 import { loadPlaywrightLinks } from './playwright-links.mjs';
 import { sourceSnapshot } from './snapshot.mjs';
-import { projectArgs } from './suites.mts';
+import { projectArgs, validatePlan } from './suites.mts';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const merging = process.argv[2] === 'merge';
@@ -182,7 +182,10 @@ async function main() {
         'coverage:run requires the repository config and reporters; list/UI/config/reporter/snapshot-update overrides are unsupported.',
       );
     }
-    const projects = projectArgs(process.env.CI_SUITE);
+    const plan = process.env.CI_PLAN
+      ? validatePlan(JSON.parse(process.env.CI_PLAN))
+      : undefined;
+    const projects = projectArgs(process.env.CI_SUITE, plan);
     const workers = process.env.CI_PLAYWRIGHT_WORKERS ?? '1';
     if (!['1', '2', '4'].includes(workers)) {
       throw new Error('CI_PLAYWRIGHT_WORKERS must be 1, 2 or 4');
@@ -199,6 +202,7 @@ async function main() {
     const context = {
       ...sourceSnapshot(root),
       runId: randomUUID(),
+      plan,
       command: ['playwright', 'test', ...arguments_],
       applicationVersion: process.env.COVERAGE_APP_VERSION || 'unknown',
     };

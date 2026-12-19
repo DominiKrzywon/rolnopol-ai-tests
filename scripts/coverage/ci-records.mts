@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { validatePlan } from './suites.mts';
+
 const count = z.number().int().nonnegative();
 const duration = z.number().nonnegative();
 const digits = z.string().regex(/^[1-9]\d*$/);
@@ -26,6 +28,10 @@ export const recordSchema = z.object({
   workflowRun: digits,
   attempt: digits,
   mode: z.enum(['matrix', 'full']),
+  plan: z
+    .unknown()
+    .transform((value) => validatePlan(value))
+    .optional(),
   revision: z.string().regex(/^[a-f0-9]{40}$/),
   fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
   startTime: z.iso.datetime(),

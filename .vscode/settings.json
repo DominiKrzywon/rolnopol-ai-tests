@@ -12,7 +12,7 @@
 
   "typescript.preferences.importModuleSpecifier": "non-relative",
   "cSpell.userWords": ["Rolnopol"],
-  "playwright.reuseBrowser": true,
+  "playwright.reuseBrowser": false,
   "playwright.env": {},
   "terminal.integrated.defaultProfile.windows": "Git Bash",
   "chat.tools.terminal.autoApprove": {

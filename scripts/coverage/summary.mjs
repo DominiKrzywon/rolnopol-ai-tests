@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { analyzeHistory } from './history.mjs';
+import { assessGroup } from './stability.mts';
 import { renderSummaryHtml } from './summary-html.mjs';
 
 const defaultHistory = fileURLToPath(
@@ -56,7 +57,13 @@ export function buildSummary(history) {
         }
       : null;
   }
-  return { schemaVersion: 1, runs };
+  return {
+    schemaVersion: 1,
+    runs,
+    ...(runs.length
+      ? { stability: assessGroup(history.groups, runs.at(-1).runId) }
+      : {}),
+  };
 }
 
 export function renderSummary(summary) {

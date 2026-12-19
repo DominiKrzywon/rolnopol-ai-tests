@@ -11,8 +11,10 @@ GitHub Actions runs are deliberately triggered manually, rather than on every pu
 ## Application runtime
 
 Run Rolnopol through npm locally and in GitHub Actions on localhost:3000.
-Use commit fb7fd89f4473f841cfa1560ce4979fe11b81bf6e (1.126.0) with
-`patches/rolnopol-cookie.patch` in both environments. Docker is no longer the
+Use commit 224c68dd6c31d5f1f14308cca7e5352f7fa1a20e (1.128.0) with
+`patches/rolnopol-cookie.patch` in both environments. Locally also apply
+`patches/rolnopol-local.patch` for immediate writes, loopback-only E2E
+traffic and a persistent development database. CI uses test mode. Docker is no longer the
 application runtime for this learning repository. README owns setup commands.
 
 ## Scope decisions

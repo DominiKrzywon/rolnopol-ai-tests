@@ -230,3 +230,48 @@ window. If no snapshot remains, the next run starts over. Snapshots contain
 identifiers, versions, outcomes, counts and timings. Raw errors, attachments,
 session data and Playwright traces are excluded. Local `coverage:archive`,
 `coverage:history` and `coverage:summary` remain independent.
+
+## Stability signals
+
+Open `summary.html` after `npm run coverage:summary` or download the CI
+history artifact. The latest run selects a comparison group using the
+conditions above. The panel and `summary.json` list findings for each
+case ID and project in that group. CI shows the ten with the most affected
+attempts. Expand a row to identify those attempts.
+
+Each workflow attempt counts once per case and project. A failure takes
+precedence over passes in the same attempt. Mixed repetitions (for example
+the three matrix health checks) are labelled separately from passes and
+failures across attempts. A flaky Playwright result is a retry recovery.
+Skipped, absent, interrupted and expected-failure results do not contribute
+to the denominator. The displayed failure percentage is failed attempts
+divided by attempts with a pass, failure or recovery. A single failure is
+listed separately. Signals describe observations and do not fail the job or
+assign a root cause. The default CI command disables retries.
+
+## Adaptive matrix and advisory diagnostics
+
+For matrix execution, `balance` defaults to enabled. The quality job restores
+the branch history and uses up to ten successful matrix attempts matching
+application version, Playwright version and workers. Scheduling can learn
+across commits. It requires three complete samples without skips or retries.
+With less evidence or balancing disabled it keeps the original split.
+
+Each project's cost is the median of summed test durations per attempt.
+These sums estimate work, not wall-clock seconds. API, demo with its login
+dependency and iPhone stay on their original runners. The planner evaluates
+all 81 assignments of the four other projects and only changes the split
+when the highest estimated load decreases. Review **Matrix assignment** in
+the quality summary. The merge validates the plan from every runner. Timing
+comparisons and stability signals separate different assignments.
+
+`ai_diagnostics` is off by default. To enable it, configure the GitHub
+Actions secret `OPENAI_API_KEY` and variable `OPENAI_MODEL` for the
+workflow, then select the checkbox on dispatch. This can incur API usage
+charges. After history generation, the Responses API receives at most
+15 failed or flaky case IDs, project names, outcome categories, historical
+counts and the global error count. The request asks for Polish triage with
+storage disabled. Raw errors, URLs, credentials, screenshots and traces
+are omitted. Clean results skip inference. Missing configuration, timeouts
+and provider failures leave the test result unchanged. Treat the AI job
+summary as hypotheses to verify against the trace.
