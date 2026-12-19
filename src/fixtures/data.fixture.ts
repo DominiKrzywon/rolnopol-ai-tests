@@ -11,6 +11,7 @@ import { cancelOfferIfActive, createFieldOffer } from 'src/api/marketplace.api';
 import { expect, test as baseTest } from 'src/fixtures/auth.fixture';
 import {
   FIELD_AREA,
+  generateFieldName,
   getRandomAnimalType,
   STAFF_AGE,
 } from 'src/helpers/testDataHelpers';
@@ -33,7 +34,7 @@ type DataFixtures = {
 
 export const test = baseTest.extend<DataFixtures>({
   createdField: async ({ apiSession: _, request }, use) => {
-    const name = faker.word.noun();
+    const name = generateFieldName();
     const id = await createField(request, { name, area: FIELD_AREA });
 
     await use({ id, name });

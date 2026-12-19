@@ -1,6 +1,9 @@
 import { BASE_API_URL } from 'src/config/env.config';
 import { expect, test } from 'src/fixtures/test.fixture';
-import { alertsSectionsSchema } from 'src/schemas/alerts.zod';
+import {
+  alertsSectionsSchema,
+  beyondForecastSchema,
+} from 'src/schemas/alerts.zod';
 
 test.describe('Alerts response contract', () => {
   test(
@@ -27,7 +30,7 @@ test.describe('Alerts response contract', () => {
     async ({ request }) => {
       const futureDate = new Date();
       futureDate.setUTCDate(futureDate.getUTCDate() + 7);
-      const requestedDate = await futureDate.toISOString().slice(0, 10);
+      const requestedDate = futureDate.toISOString().slice(0, 10);
 
       const response = await request.get(`${BASE_API_URL}/alerts`, {
         params: { date: requestedDate },
@@ -35,9 +38,12 @@ test.describe('Alerts response contract', () => {
 
       expect(response.status()).toBe(200);
       const body = await response.json();
-      const validBody = alertsSectionsSchema.parse(body);
+      const validBody = beyondForecastSchema.parse(body);
 
       expect(validBody.data.seed).toBe(requestedDate);
+      expect(validBody.data.today.alerts).toEqual([]);
+      expect(validBody.data.upcoming.alerts).toEqual([]);
+      expect(validBody.data.history).toEqual([]);
     },
   );
 });

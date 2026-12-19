@@ -154,10 +154,14 @@ async function main() {
         'coverage:run requires the repository config and reporters; list/UI/config/reporter/snapshot-update overrides are unsupported.',
       );
     }
+    const workers = process.env.CI_PLAYWRIGHT_WORKERS ?? '1';
+    if (!['1', '2', '4'].includes(workers)) {
+      throw new Error('CI_PLAYWRIGHT_WORKERS must be 1, 2 or 4');
+    }
     collect();
     if (existsSync(resultsFile)) unlinkSync(resultsFile);
     const arguments_ = [
-      '--workers=1',
+      `--workers=${workers}`,
       '--retries=0',
       '--update-snapshots=none',
       ...args,

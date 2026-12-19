@@ -20,5 +20,9 @@ export const alertsSectionsSchema = z.object({
     ),
     seed: z.string(),
   }),
-  message: z.string(),
+  message: z.string().optional(),
+});
+
+export const beyondForecastSchema = alertsSectionsSchema.extend({
+  message: z.literal("We don't have predictions for dates beyond tomorrow."),
 });

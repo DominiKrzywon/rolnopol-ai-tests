@@ -143,3 +143,16 @@ For a baseline, take the median of three successful full runs on the same
 revision and application version with one worker, zero retries and matching
 cache state. Compare test counts, skips and failures before comparing speed.
 Keep failed runs visible for stability analysis.
+
+### Comparing worker counts
+
+Choose **Playwright workers per runner** in the manual workflow. The default
+is one. Two and four are experiments on the same runner and application.
+The workflow passes `CI_PLAYWRIGHT_WORKERS` to `coverage:run`. Local runs
+default to one when it is unset. Retries stay at zero.
+
+Run the same revision three times at one worker first. Investigate failures
+before increasing to two, then four. Compare actual and configured worker
+counts, duration, attempt totals and failures per project. With no retries,
+zero flaky results cannot rule out failures across runs. Keep one worker if
+higher concurrency causes failures or does not improve median duration.

@@ -3,6 +3,7 @@ import { Page } from '@playwright/test';
 import { BASE_API_URL } from 'src/config/env.config';
 import {
   FIELD_AREA,
+  generateFieldName,
   getRandomAnimalType,
   newAmount,
 } from 'src/helpers/testDataHelpers';
@@ -15,7 +16,7 @@ export async function createField(
   page: Page,
   data?: { name?: string; area?: number },
 ): Promise<{ id: number; name: string; area: number }> {
-  const name = data?.name ?? faker.word.noun();
+  const name = data?.name ?? generateFieldName();
   const area = data?.area ?? FIELD_AREA;
 
   const managementPage = new ManagementPage(page);

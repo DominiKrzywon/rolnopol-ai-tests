@@ -6,7 +6,7 @@ export function prepareRandomUser(): User {
   const randomUser: User = {
     email: generateUniqueEmail(),
     password: faker.internet.password(),
-    displayName: faker.word.noun(),
+    displayName: `User${faker.string.alphanumeric(10)}`,
   };
 
   return randomUser;

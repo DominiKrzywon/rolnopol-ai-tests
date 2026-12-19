@@ -10,6 +10,7 @@ import {
 import { expect, test } from 'src/fixtures/data.fixture';
 import {
   FIELD_AREA,
+  generateFieldName,
   getDifferentAnimalType,
   getRandomAnimalType,
 } from 'src/helpers/testDataHelpers';
@@ -24,7 +25,7 @@ test.describe('Staff & Fields Management', () => {
       tag: ['@crud', '@farm', '@resources', '@happy-path'],
     },
     async ({ freshUser: _, managementPage }) => {
-      const fieldName = faker.word.noun();
+      const fieldName = generateFieldName();
 
       await managementPage.goto();
 
@@ -66,7 +67,7 @@ test.describe('Staff & Fields Management', () => {
       tag: ['@crud', '@farm', '@resources', '@happy-path'],
     },
     async ({ freshUser: _, managementPage }) => {
-      const fieldName = faker.word.noun();
+      const fieldName = generateFieldName();
       const animalAmount = faker.number.int({ min: 1, max: 99_999 });
       const expectedErrorMessage = 'Amount is required.';
       const animalType = getRandomAnimalType();

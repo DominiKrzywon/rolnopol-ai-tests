@@ -135,7 +135,7 @@ test.describe('E2E user journeys', () => {
 
           await expect(managementPage.fieldAddedMessage).toBeVisible();
 
-          await marketplaceSeller.goto();
+          await marketplaceSeller.gotoForOffer();
 
           await createMarketplaceOffer(sellerPage, {
             itemType: 'field',

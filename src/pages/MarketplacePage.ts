@@ -74,6 +74,15 @@ export class MarketplacePage extends BasePage {
     await this.confirmBuyButton.click();
   }
 
+  async gotoForOffer(): Promise<void> {
+    // Rolnopol requests statistics after loading the field and animal lists.
+    // Changing the item type earlier builds an empty dropdown that never refreshes.
+    await Promise.all([
+      this.page.waitForRequest('**/api/v1/statistics', { timeout: 10000 }),
+      this.goto(),
+    ]);
+  }
+
   async createNewOffer(
     type: ItemType,
     itemId: number,
@@ -86,7 +95,9 @@ export class MarketplacePage extends BasePage {
     await this.createOffer.click();
 
     await this.itemTypeSelect.selectOption(type);
-    await this.specificItemSelect.selectOption(String(itemId));
+    await this.specificItemSelect.selectOption(String(itemId), {
+      timeout: 10000,
+    });
 
     await this.priceInput.fill(String(price));
     if (description) {

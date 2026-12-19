@@ -167,7 +167,7 @@ test.describe('Marketplace e2e tests', () => {
       const animalId = await createAnimal(request, animalData);
 
       try {
-        await marketplacePage.goto();
+        await marketplacePage.gotoForOffer();
 
         await test.step('create offer', async () => {
           await marketplacePage.createNewOffer(

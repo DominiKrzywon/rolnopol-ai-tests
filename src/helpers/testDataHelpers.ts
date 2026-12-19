@@ -6,6 +6,10 @@ export function generateUniqueEmail(prefix: string = 'testuser'): string {
   return `${prefix}-${randomUUID()}@example.com`;
 }
 
+export function generateFieldName(): string {
+  return `Field ${randomUUID().slice(0, 12)}`;
+}
+
 export const FIELD_AREA = 25;
 export const STAFF_AGE = 30;
 
