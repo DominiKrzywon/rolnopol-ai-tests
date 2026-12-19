@@ -212,13 +212,61 @@ function resultStatus(report) {
   return 'Results match current sources';
 }
 
+function matrixOverview(run) {
+  const { matrix } = run;
+  if (!matrix) return '';
+  const start = Date.parse(run.startTime);
+  const span = run.durationMs;
+  const seconds = (value) =>
+    Number.isFinite(value) ? (value / 1000).toFixed(2) + ' s' : '—';
+  const runners = matrix.suites
+    .map((row) => {
+      const suite = escapeHtml(row.suite);
+      const projects = matrix.plan?.[row.suite] ?? [];
+      const offset = Date.parse(row.startTime) - start;
+      const valid =
+        Number.isFinite(offset) &&
+        Number.isFinite(span) &&
+        span > 0 &&
+        Number.isFinite(row.duration);
+      const track = valid
+        ? `<div class="agent-track" aria-hidden="true"><div style="margin-left:${(100 * Math.max(0, offset)) / span}%;width:${(100 * row.duration) / span}%"></div></div>`
+        : '';
+      const title = ['api', 'desktop', 'mobile'].includes(row.suite)
+        ? `<a href="../playwright-report/${suite}/index.html">${suite}</a>`
+        : suite;
+      return `<article class="agent ${row.outcome === 'success' ? 'ok' : 'issue'}">
+      <div class="agent-heading"><h3>${title}</h3><strong>${escapeHtml(row.outcome)}</strong></div>
+      <p>${projects.length ? projects.map(escapeHtml).join(' · ') : 'Assignment unavailable'}</p>
+      ${track}
+      <div class="agent-heading"><b>${seconds(row.duration)}</b><small>Start +${seconds(offset)}</small></div>
+      <p>${escapeHtml(row.expected)} expected · ${escapeHtml(row.unexpected)} unexpected · ${escapeHtml(row.flaky)} flaky · ${escapeHtml(row.skipped)} skipped</p>
+      <small>Preparation ${seconds(row.phasesMs?.preparation)} · Coverage step ${seconds(row.phasesMs?.coverageRun)}</small>
+    </article>`;
+    })
+    .join('');
+  return `<section id="matrix"><h2>Matrix results</h2>
+    <p>Run ${escapeHtml(matrix.run)} / ${escapeHtml(matrix.attempt)} · Rolnopol ${escapeHtml(run.provenance?.applicationVersion)} · ${escapeHtml(run.workers)} workers per runner</p>
+    <div class="matrix-stats">${[
+      [seconds(span), 'Playwright span'],
+      [matrix.executions, 'Executions'],
+      [matrix.unique, 'Unique test/project pairs'],
+      [matrix.healthChecks, 'Health checks'],
+    ]
+      .map(
+        ([value, label]) =>
+          `<div><strong>${escapeHtml(value)}</strong>${label}</div>`,
+      )
+      .join('')}</div>
+    <div class="agent-grid">${runners}</div>
+    <p>Bars share the same timeline from the first Playwright start to the last finish. Coverage step includes Playwright. Setup counts as a test entry. Repeated health checks count once per runner.</p>
+    <a href="#reporting-multi-agent-ci">How runners share the work</a> · <a href="matrix.json">Assignment and timings (JSON)</a></section>`;
+}
+
 function runDetails(report) {
   if (!report.run) return '';
   const run = report.run;
-  const matrix = run.matrix
-    ? `<section id="matrix"><h3>Matrix results</h3><p>${run.matrix.executions} executions · ${run.matrix.unique} unique test and project pairs including setup · ${run.matrix.healthChecks} health checks. Duration spans the first start to the last finish. Workers are per runner.</p><table><thead><tr><th>Suite</th><th>Expected</th><th>Unexpected</th><th>Flaky</th><th>Skipped</th><th>Playwright</th><th>Job step</th></tr></thead><tbody>${run.matrix.suites.map((row) => `<tr><td><a href="../playwright-report/${escapeHtml(row.suite)}/index.html">${escapeHtml(row.suite)}</a></td><td>${row.expected}</td><td>${row.unexpected}</td><td>${row.flaky}</td><td>${row.skipped}</td><td>${duration(row.duration)}</td><td>${escapeHtml(row.outcome)}</td></tr>`).join('')}</tbody></table></section>`
-    : '';
-  return `${matrix}<details id="run-details"><summary>Run details</summary><p>Started: ${escapeHtml(run.startTime)} · Duration: ${duration(run.durationMs)} · Workers: ${escapeHtml(run.workers)} · Global errors: ${escapeHtml(run.globalErrorCount)}</p><p>Setup entries: ${report.infrastructure.length}</p>${report.infrastructure.map((entry) => `<p>${escapeHtml(entry.project)}: <strong>${escapeHtml(entry.status)}</strong> · ${duration(entry.durationMs)}</p>${failureDetails(entry.failure)}`).join('')}<a href="coverage.json">Full report JSON</a></details>`;
+  return `<details id="run-details"><summary>Run details</summary><p>Started: ${escapeHtml(run.startTime)} · Duration: ${duration(run.durationMs)} · Workers: ${escapeHtml(run.workers)} · Global errors: ${escapeHtml(run.globalErrorCount)}</p><p>Setup entries: ${report.infrastructure.length}</p>${report.infrastructure.map((entry) => `<p>${escapeHtml(entry.project)}: <strong>${escapeHtml(entry.status)}</strong> · ${duration(entry.durationMs)}</p>${failureDetails(entry.failure)}`).join('')}<a href="coverage.json">Full report JSON</a></details>`;
 }
 
 export function renderReport(
@@ -293,7 +341,8 @@ export function renderReport(
 .coverage-overview{max-width:860px;margin:0 auto 28px}.coverage-panel{background:#e8ebe8;border:1px solid var(--line);border-radius:12px;padding:24px;margin-bottom:18px}.coverage-panel h2{margin:0 0 18px}.summary-metric{margin:12px 0}.summary-metric strong{font-size:24px}.coverage-group{margin-top:16px}.coverage-label{display:flex;justify-content:space-between;gap:16px;margin-bottom:7px}.coverage-label span{font-variant-numeric:tabular-nums;font-weight:650}.coverage-track{height:14px;background:#aeb5b0;border:1px solid #929d95;border-radius:20px;overflow:hidden;print-color-adjust:exact}.coverage-fill{display:block;height:100%;background:#fff;border-radius:20px}.freshness{font-size:13px;color:var(--muted)}@media(max-width:480px){.coverage-panel{padding:18px}.summary-metric strong{font-size:21px}}
 .detail-toggle{font:inherit;background:none;border:0;padding:0;color:var(--green);cursor:pointer;text-decoration:underline;text-underline-offset:3px}.detail-toggle.failed,.detail-toggle.interrupted{color:#a52f2b}.failure-brief{max-width:260px}.case-details>td{background:#f0f4ee;padding:20px;overflow-wrap:anywhere}.case-details h4{margin:12px 0 6px}.execution-run{border-top:1px solid var(--line);margin-top:16px;padding-top:8px}.attempt{margin:12px 0}.failure-fields{display:grid;gap:12px;max-width:900px}.failure-fields dt{font-weight:650}.failure-fields dd{margin:2px 0;white-space:pre-wrap}.failure-summary{border:1px solid var(--line);background:white;border-radius:12px;padding:20px;margin:24px 0}.failure-summary h2{margin-top:0}
 .pagination{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}.pagination button{font:inherit;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:white;cursor:pointer}.pagination button:disabled{opacity:.5;cursor:default}.document-section{border-top:1px solid var(--line);padding-top:10px}.document-section summary{font-size:17px}.document-section .document-section{margin-left:16px}summary:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #b27717;outline-offset:3px}
-</style></head><body><header><nav><a href="#coverage">Coverage</a><a href="#scenarios">Scenarios</a>${historyAvailable ? '<a href="../playwright-report-ci/learning-history/summary.html">History</a>' : ''}<a href="#readme">README</a><a href="#test_plan">Test plan</a><a href="#coding_standards">Coding standards</a></nav>
+.agent-grid,.matrix-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}.matrix-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));background:#163d2e;color:#e0f3ce;padding:16px 22px;border-radius:12px;margin:12px 0}.matrix-stats strong{display:block;color:white;font-size:23px}.agent{margin:0;min-width:0;overflow-wrap:anywhere;--accent:#217451;border-top:4px solid var(--accent)}.agent.issue{--accent:#a13028}.agent-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.agent-heading h3{margin:0;text-transform:uppercase}.agent-heading strong{color:var(--accent)}.agent-track{background:#e8eee8;overflow:hidden;border-radius:5px;margin:16px 0 6px}.agent-track div{height:10px;background:var(--accent)}.agent-heading+p{min-height:3.2em}.flow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:16px;background:white;border:1px solid var(--line);border-radius:12px}.flow b{color:#226346}
+</style></head><body><header><nav><a href="#coverage">Coverage</a><a href="#scenarios">Scenarios</a>${report.run?.matrix ? '<a href="#matrix">Matrix results</a>' : ''}<a href="#orchestration">CI architecture</a><a href="#reporting">Reporting</a>${historyAvailable ? '<a href="../playwright-report-ci/learning-history/summary.html">History</a>' : ''}<a href="#readme">README</a><a href="#test_plan">Test plan</a><a href="#coding_standards">Coding standards</a></nav>
 <h1>Rolnopol scenario coverage</h1><p>Which planned scenarios have tests, and what did the selected run demonstrate? The catalog defines the denominator. Test mappings and passing results do not assess assertion quality.</p></header>
 <main><section id="coverage"><div class="coverage-overview">
 <section class="coverage-panel" aria-labelledby="scenario-summary"><h2 id="scenario-summary">Scenario coverage</h2>${summaryMetric('Implemented', metrics.implemented, metrics.automationPercent)}${selectedMetric}${summaryMetric('Confirmed', metrics.confirmed, metrics.confirmedPercent)}<p class="freshness"><strong>${resultStatus(report)}</strong> · ${escapeHtml(report.run?.startTime || 'No test run supplied')}</p><p id="freshness-explanation" class="freshness">${escapeHtml(freshnessExplanation(report))}</p></section>
@@ -310,10 +359,12 @@ export function renderReport(
       .map(([key, value]) => `${key}: ${value}`)
       .join(' · '),
   )}</p>
+${report.run?.matrix ? matrixOverview(report.run) : ''}
 ${runDetails(report)}
 ${failureSummary}
 <details id="scenarios"><summary>Scenarios &middot; ${report.cases.length} catalog entries</summary><div class="filters"><label>Search<input id="search" type="search" placeholder="ID, scenario or file"></label><label>Area<select id="area"><option value="">All areas</option>${choices('area')}</select></label><label>Priority<select id="priority"><option value="">All priorities</option>${choices('priority')}</select></label><label>Risk<select id="risk"><option value="">All risks</option>${choices('risk')}</select></label><label>Status<select id="status"><option value="">All statuses</option>${choices('status')}</select></label></div><div class="pagination"><button type="button" id="previous-page">Previous</button><p id="visible" aria-live="polite"></p><button type="button" id="next-page">Next</button></div>
 <div class="table-scroll"><table id="cases"><thead><tr><th>ID</th><th>Area</th><th>Scenario</th><th>Priority</th><th>Risk</th><th>Status</th><th>Failure</th><th>Details</th></tr></thead><tbody>${rows}</tbody></table></div></details></section>
+<section id="orchestration"><h2>Multi-agent CI</h2><div class="flow"><b>Quality checks</b> → <b>Project assignment</b> → <b>API · Desktop · Mobile</b> → <b>Combined report</b> → <b>History &amp; optional AI triage</b></div><p>Matrix mode runs three isolated application instances. Full mode runs the suite on one runner. Open the <a href="#reporting-multi-agent-ci">CI guide</a> for scheduling, artifacts and billing.</p></section>
 <details id="readme"><summary>README · parsed project documentation</summary><article>${renderDocument(readme, 'readme')}</article></details>
 <details id="test_cases"><summary>Scenario catalog guide</summary><article>${renderDocument(report.documents?.scenarioGuide || '', 'test_cases')}</article></details>
 <details id="test_plan"><summary>TEST_PLAN · test strategy and scope</summary><article>${renderDocument(plan, 'test_plan')}</article></details>

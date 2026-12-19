@@ -157,11 +157,63 @@ counts, duration, attempt totals and failures per project. With no retries,
 zero flaky results cannot rule out failures across runs. Keep one worker if
 higher concurrency causes failures or does not improve median duration.
 
+## Multi-agent CI
+
+The manual **Playwright Tests** workflow coordinates independent GitHub
+Actions runners. Each runner starts its own copy of Rolnopol and database.
+Playwright workers run tests inside a runner. With three runners and four
+workers each, up to twelve workers can execute at once.
+
+| Stage       | What happens                                                          | Where to look                        |
+| ----------- | --------------------------------------------------------------------- | ------------------------------------ |
+| Quality     | Vitest, formatting, lint, types, report checks and catalog validation | Quality summary                      |
+| Assignment  | Restore branch history and select a validated project split           | Matrix assignment                    |
+| Execution   | Run health checks and assigned projects against isolated apps         | Per-runner timing                    |
+| Aggregation | Check run, attempt, source, versions, assignments and completeness    | Combined scenario report             |
+| Analysis    | Retain history, compare durations and flag changes in outcomes        | CI history and Stability signals     |
+| Optional AI | Summarize selected failure statistics in Polish when enabled          | AI triage                            |
+| Cleanup     | Remove the three temporary uploads after successful publication       | Remove intermediate matrix artifacts |
+
+Download **rolnopol-combined** and extract the whole archive. Open
+`coverage-report/index.html` and select **Matrix results**. The runner
+names link to native Playwright reports with traces. Each bar starts at
+the runner's actual Playwright start relative to the earliest start.
+Preparation and the coverage command have separate clocks. For trends,
+extract **rolnopol-history** and open `summary.html`.
+
+Three health checks add two extra executions of one test/project pair.
+For example, 156 executions can represent 154 unique pairs including
+setup. Several projects can cover the same scenario. The catalog counts
+that scenario once and excludes setup from its denominator.
+
+### Artifact lifecycle
+
+Matrix suite uploads are temporary and expire after one day. A separate
+job with Actions write access and no checkout verifies the combined artifact
+ID and the three names for this run and attempt before removing the inputs.
+It skips cleanup when tests or aggregation fail. If cleanup is unavailable,
+the uploads expire normally. After removal, rerun all jobs to recreate the
+inputs. Full runs keep one report and one history artifact. Report retention
+is 30 days and history requests 90 days, subject to repository policy.
+
+The [Playwright Blob Reporter](https://playwright.dev/docs/test-sharding)
+supports merging native reports. This workflow uses JSON for case IDs,
+scope and provenance checks and keeps each runner's original HTML links.
+A blob-based pipeline would still transfer intermediate artifacts.
+
+### Billing
+
+Standard GitHub-hosted runners in public repositories have free compute.
+Review [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+when changing repository visibility or runner size. Check **Billing and licensing**
+under personal account settings for usage and budgets. AI requests use a
+separate OpenAI API account.
+
 ### Splitting projects across runners
 
 The manual workflow defaults to `full`. Select `matrix` for three independent
 jobs after quality checks. Each starts a clean Rolnopol instance. The worker
-count applies to each job. Start with one per runner. API covers API and
+count applies to each job. Start with one per runner. In the default split, API covers API and
 contract specs, desktop covers smoke, authenticated, public and isolated
 browser tests, and mobile covers both device profiles.
 
@@ -182,7 +234,7 @@ produces a combined report when evidence is complete. Missing artifacts,
 mixed revisions or attempts and missing tests fail aggregation. Rerun all
 jobs together to obtain a complete attempt.
 
-For a local merge, extract each suite into its own original artifact name
+For a local merge with retained inputs, extract each suite into its own original artifact name
 under `.local/matrix-input` on the same revision with matching sources.
 Run `npm run coverage:merge -- .local/matrix-input` and open
 `.local/matrix-report/coverage-report/index.html`. If that directory already exists, the command prints a new output path and preserves the earlier report.

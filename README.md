@@ -81,6 +81,19 @@ Expect one passing healthcheck, then two passing tests (login and its healthchec
 dependency). Open `coverage-report/index.html` for the latest scenario report.
 Each execution replaces the latest results.
 
+## Multi-agent CI
+
+Open **Actions → Playwright Tests → Run workflow**. Choose `matrix` for
+three runners with isolated Rolnopol instances or `full` for one runner.
+The worker count applies per runner. The planner uses recent successful
+matrix runs when `balance` is enabled. AI diagnostics are optional.
+
+After a successful matrix run, extract `rolnopol-combined` and open
+`coverage-report/index.html`. Use **Matrix results** to compare timings
+and open individual Playwright reports. Extract `rolnopol-history` for
+`summary.html`. See the [CI architecture guide](docs/REPORTING.md#multi-agent-ci)
+for the execution flow, temporary artifacts and billing.
+
 ## Everyday commands
 
 | Task                   | Command                                              |

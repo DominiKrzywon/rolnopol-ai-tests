@@ -225,7 +225,7 @@ jobs:
           path: |
             playwright-report/
             coverage-report/
-          retention-days: 30
+          retention-days: ${{ matrix.suite == 'full' && 30 || 1 }}
 
       - name: Record full run history
         if: ${{ !cancelled() && matrix.suite == 'full' && hashFiles('coverage-report/timing.json') != '' && hashFiles('coverage-report/coverage.json') != '' }}
@@ -246,6 +246,8 @@ jobs:
   aggregate:
     name: Combined scenario report
     needs: [quality, test]
+    outputs:
+      combined_id: ${{ steps.combined.outputs.artifact-id }}
     if: ${{ !cancelled() && inputs.execution == 'matrix' && needs.quality.result == 'success' }}
     runs-on: ubuntu-26.04
     permissions:
@@ -258,13 +260,14 @@ jobs:
           node-version-file: 'package.json'
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           pattern: rolnopol-*-${{ github.run_id }}-${{ github.run_attempt }}
           path: .local/matrix-input
       - name: Validate and combine all three suites
         run: npm run coverage:merge -- .local/matrix-input
       - name: Upload combined report
+        id: combined
         if: ${{ !cancelled() && hashFiles('.local/matrix-report/coverage-report/index.html') != '' }}
         uses: actions/upload-artifact@v6
         with:
@@ -289,3 +292,35 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
         run: node scripts/coverage/diagnose.mjs .local/matrix-report/coverage-report
+
+  cleanup:
+    name: Remove intermediate matrix artifacts
+    needs: [test, aggregate]
+    if: ${{ success() && inputs.execution == 'matrix' && needs.aggregate.outputs.combined_id != '' }}
+    runs-on: ubuntu-26.04
+    permissions:
+      actions: write
+    steps:
+      - name: Remove only this attempt's three suite uploads
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMBINED_ID: ${{ needs.aggregate.outputs.combined_id }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions"
+          suffix="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          gh api "$api/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --paginate --jq '.artifacts[] | select(.expired == false) | [.id, .name] | @tsv' > "$RUNNER_TEMP/uploads.tsv"
+          lookup() {
+            awk -F '\t' -v name="rolnopol-$1-$suffix" '$2 == name {print $1}' "$RUNNER_TEMP/uploads.tsv"
+          }
+          [[ "$COMBINED_ID" =~ ^[0-9]+$ && "$(lookup combined)" == "$COMBINED_ID" ]]
+          ids=()
+          for suite in api desktop mobile; do
+            id=$(lookup "$suite")
+            [[ "$id" =~ ^[0-9]+$ ]]
+            ids+=("$id")
+          done
+          for id in "${ids[@]}"; do
+            gh api --method DELETE "$api/artifacts/$id"
+          done

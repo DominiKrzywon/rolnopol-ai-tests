@@ -75,6 +75,15 @@ Run against the pinned localhost application described in [README](../README.md)
 CI is manually triggered. Choose focused runs for local changes; extend scope
 when shared fixtures, configuration or dependent behavior warrant it.
 
+In [multi-agent CI](REPORTING.md#multi-agent-ci), each matrix job owns its
+application state. The planner keeps API, demo and WebKit on their
+designated runners. Other complete projects may move. Each lane runs a
+health check and the desktop lane prepares the demo session. The combined
+report checks every assigned case/project pair and preserves failures.
+A missing lane leaves the matrix incomplete. Retry all jobs together.
+Historical signals and optional AI hypotheses support investigation and
+do not change pass criteria.
+
 Collection proves that a scenario is mapped to a test. Passing execution supports
 only the recorded scope and matching source; it does not assess assertion quality
 or establish release readiness. The generated report owns current execution

@@ -8,6 +8,13 @@ This is my personal repository for practice and learning against Rolnopol runnin
 
 GitHub Actions runs are deliberately triggered manually, rather than on every push or pull request.
 
+## Matrix evidence
+
+Retain the combined scenario report and compact history after successful
+matrix runs. The combined archive includes all three native HTML reports
+for direct test links. Intermediate suite uploads have one-day retention
+for failed merges. See [multi-agent CI](REPORTING.md#multi-agent-ci).
+
 ## Application runtime
 
 Run Rolnopol through npm locally and in GitHub Actions on localhost:3000.
