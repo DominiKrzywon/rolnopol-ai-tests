@@ -64,11 +64,9 @@ export class ManagementPage extends BasePage {
   readonly animalTypeModal = this.page.locator('#animalType');
   readonly animalAmountModal = this.page.locator('#animalAmount');
   readonly animalFieldModal = this.page.locator('#animalField');
-  readonly animalAddModalButton = this.page
-    .getByRole('button', {
-      name: ' Add Animal',
-    })
-    .last();
+  readonly animalAddModalButton = this.page.locator(
+    '#addAnimalForm button[type="submit"]',
+  );
   readonly animalAmountModalError = this.page.locator('#animalAmountError');
   readonly searchAnimalInput = this.page.locator('#animalsSearch');
 
@@ -120,10 +118,16 @@ export class ManagementPage extends BasePage {
     await this.addFieldModal.click();
   }
 
-  async addField(name: string, area: number): Promise<void> {
+  async fillAddFieldForm(name: string, area: number): Promise<void> {
     await this.openAddFieldModal();
+    // Loading districts disables the select and refocuses the name when done.
+    await this.fieldDistrictModal.selectOption('');
     await this.fieldNameModal.fill(name);
     await this.fieldAreaModal.fill(String(area));
+  }
+
+  async addField(name: string, area: number): Promise<void> {
+    await this.fillAddFieldForm(name, area);
     await this.addFieldModalButton.click();
   }
 

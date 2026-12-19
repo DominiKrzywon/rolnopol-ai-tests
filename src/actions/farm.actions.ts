@@ -20,6 +20,7 @@ export async function createField(
   const area = data?.area ?? FIELD_AREA;
 
   const managementPage = new ManagementPage(page);
+  await managementPage.fillAddFieldForm(name, area);
 
   const [response] = await Promise.all([
     page.waitForResponse(
@@ -28,7 +29,7 @@ export async function createField(
         response.request().method() === 'POST',
       { timeout: 10000 },
     ),
-    managementPage.addField(name, area),
+    managementPage.addFieldModalButton.click(),
   ]);
 
   const body = (await response.json()) as ApiEnvelope<{ id: number }>;

@@ -1,5 +1,9 @@
-import { Locator } from '@playwright/test';
+import { expect, Locator } from '@playwright/test';
 import { PAGE_URLS } from 'src/constants/pageUrls';
+import {
+  marketplaceBalancePattern,
+  parseBalance,
+} from 'src/helpers/balanceHelpers';
 import { ItemType } from 'src/models/marketplace';
 import { BasePage } from 'src/pages/BasePage';
 
@@ -55,10 +59,15 @@ export class MarketplacePage extends BasePage {
     await this.confirmBuyButton.click();
   }
 
+  notificationWithText(text: string): Locator {
+    return this.notificationMessage.and(
+      this.page.getByText(text, { exact: true }),
+    );
+  }
+
   async getBalance(): Promise<number> {
-    const balanceText = await this.userBalance.innerText();
-    const balanceValue = balanceText.replace(/[^0-9.]/g, '');
-    return Number.parseFloat(balanceValue);
+    await expect(this.userBalance).toHaveText(marketplaceBalancePattern);
+    return parseBalance(await this.userBalance.innerText());
   }
 
   async buyOfferByDescription(description: string): Promise<void> {

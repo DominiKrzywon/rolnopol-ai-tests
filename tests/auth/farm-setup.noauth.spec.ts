@@ -54,19 +54,20 @@ test.describe('E2E user journeys', () => {
         await managementPage.searchStaff(staff.name);
 
         await expect(
-          managementPage.getFieldCardByName(staff.name),
-        ).toContainText(staff.surname);
+          managementPage.getStaffCardByName(staff.name, staff.surname),
+        ).toBeVisible();
 
         // Create a herd on the prepared field
         animal = await createAnimalGroup(page, { fieldName: field.name });
+        await expect(managementPage.animalAddModalButton).toBeHidden();
 
         await managementPage.goto();
         await managementPage.searchFields(field.name);
         await managementPage.searchAnimals(animal.type);
 
         await expect(
-          managementPage.getAnimalCardByAmount(animal.amount),
-        ).toBeVisible();
+          managementPage.getAnimalAmountLabel(managementPage.animalCards),
+        ).toHaveText(String(animal.amount));
       });
 
       await test.step('assign staff to field', async () => {
@@ -104,6 +105,14 @@ test.describe('E2E user journeys', () => {
       const buyerContext = await browser.newContext();
       const sellerPage = await sellerContext.newPage();
       const buyerPage = await buyerContext.newPage();
+
+      const throttled: string[] = [];
+      for (const page of [sellerPage, buyerPage]) {
+        page.on('response', (response) => {
+          if (response.status() === 429)
+            throttled.push(new URL(response.url()).pathname);
+        });
+      }
 
       const seller = prepareRandomUser();
       const buyer = prepareRandomUser();
@@ -152,9 +161,9 @@ test.describe('E2E user journeys', () => {
                 description: offerDescription,
               });
 
-              await expect(marketplaceSeller.notificationMessage).toHaveText(
-                expectedOfferMessage,
-              );
+              await expect(
+                marketplaceSeller.notificationWithText(expectedOfferMessage),
+              ).toBeVisible();
             },
             { timeout: 20000 },
           );
@@ -168,9 +177,9 @@ test.describe('E2E user journeys', () => {
           await marketplaceBuyer.goto();
           await marketplaceBuyer.buyOfferByDescription(offerDescription);
 
-          await expect(marketplaceBuyer.notificationMessage).toHaveText(
-            expectedPurchaseMessage,
-          );
+          await expect(
+            marketplaceBuyer.notificationWithText(expectedPurchaseMessage),
+          ).toBeVisible();
 
           await test.step('verify field ownership transfer', async () => {
             const buyerFields = await getFields(buyerPage.request);
@@ -189,6 +198,7 @@ test.describe('E2E user journeys', () => {
       } finally {
         await Promise.all([sellerContext.close(), buyerContext.close()]);
       }
+      expect(throttled, 'HTTP 429 during Marketplace purchase').toEqual([]);
     },
   );
 
@@ -215,8 +225,6 @@ test.describe('E2E user journeys', () => {
       });
 
       await test.step('attempt expensive purchase with empty balance', async () => {
-        await marketplacePage.goto();
-
         const mostExpensive = (await getMarketplaceOffers(page.request))
           .filter((offer) => offer.price > 0 && offer.status === 'active')
           .sort((a, b) => b.price - a.price)
@@ -228,9 +236,9 @@ test.describe('E2E user journeys', () => {
         ]);
 
         expect(buyResponse.status()).toBe(400);
-        await expect(marketplacePage.notificationMessage).toHaveText(
-          expectedErrorMessage,
-        );
+        await expect(
+          marketplacePage.notificationWithText(expectedErrorMessage),
+        ).toBeVisible();
 
         await test.step('verify transaction was blocked', async () => {
           expect(await getAccountBalance(page.request)).toBe(0);

@@ -1,3 +1,5 @@
+export const marketplaceBalancePattern = /^-?\d+(?:[.,]\d+)?\s+ROL$/;
+
 export function parseBalance(text: string): number {
   const normalized = text
     .replace(',', '.')
