@@ -49,7 +49,11 @@ This is version 1.126.0 with a local patch, not an unchanged upstream release.
 
 ### 3. Configure the address
 
-Copy `.env.example` to `.env` in your editor. Keep
+For a fresh local setup, start the pinned application, then run
+`npm run demo:setup` from the test repository root. This registers and verifies
+two new test users and creates a Git-ignored `.env` for that database.
+The command refuses to overwrite an existing file. Keep the same database
+when restarting the app. Alternatively, copy `.env.example` to `.env` in your editor. Keep
 `BASE_URL=http://localhost:3000`. Account fields may stay empty for the two
 checks below: the login test creates its own user. `.env` is Git-ignored.
 
@@ -92,7 +96,7 @@ use `npm run test:unit -- tests/unit/balance.test.ts`. For real HTTP responses,
 start Rolnopol and set `BASE_URL` as described above. The live staff tests
 create their own users and validate both empty and populated lists.
 
-For the full suite, fill the `DEMO_USER_*` and `EMPTY_USER_*` values from
+For manual setup of the full suite, fill the `DEMO_USER_*` and `EMPTY_USER_*` values from
 `.env.example` with accounts matching your application instance, then run
 `npm run coverage:run`. Use an instance intended for testing: tests create and
 modify data. Mobile profiles emulate browsers, not physical phones.

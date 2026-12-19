@@ -26,6 +26,7 @@ export async function createField(
       (response) =>
         response.url() === `${BASE_API_URL}/fields` &&
         response.request().method() === 'POST',
+      { timeout: 10000 },
     ),
     managementPage.addField(name, area),
   ]);

@@ -156,3 +156,22 @@ before increasing to two, then four. Compare actual and configured worker
 counts, duration, attempt totals and failures per project. With no retries,
 zero flaky results cannot rule out failures across runs. Keep one worker if
 higher concurrency causes failures or does not improve median duration.
+
+### Splitting projects across runners
+
+The manual workflow defaults to `full`. Select `matrix` for three independent
+jobs after quality checks. Each starts a clean Rolnopol instance. The worker
+count applies to each job. Start with one per runner. API covers API and
+contract specs, desktop covers smoke, authenticated, public and isolated
+browser tests, and mobile covers both device profiles.
+
+Each job uploads its own `rolnopol-<suite>-<run>-<attempt>` artifact even
+after test failures. Job summaries show the suite. A failing suite leaves
+the workflow red while the other jobs continue. Each suite runs its own
+health check and desktop runs demo setup. Do not sum coverage percentages
+or treat one partial report as full confirmation. Full mode remains the
+source of a single combined report.
+
+To reproduce one job locally in PowerShell, set `$env:CI_SUITE='desktop'`,
+run `npm run coverage:run`, then use `Remove-Item Env:CI_SUITE`.
+The other supported selections are `api`, `mobile` and `full`.

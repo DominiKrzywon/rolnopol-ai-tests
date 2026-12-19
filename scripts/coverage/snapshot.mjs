@@ -12,7 +12,10 @@ export function sourceSnapshot(root) {
     for (const entry of readdirSync(absolute, { withFileTypes: true })) {
       const child = `${relative}/${entry.name}`;
       if (entry.isDirectory()) visit(child);
-      else if (entry.isFile() && /\.(?:ts|mjs|json|png|jpg)$/.test(entry.name))
+      else if (
+        entry.isFile() &&
+        /\.(?:ts|mts|mjs|json|png|jpg)$/.test(entry.name)
+      )
         files.push(child);
     }
   };

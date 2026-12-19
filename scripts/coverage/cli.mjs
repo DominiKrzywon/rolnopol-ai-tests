@@ -19,6 +19,7 @@ import {
 } from './model.mjs';
 import { loadPlaywrightLinks } from './playwright-links.mjs';
 import { sourceSnapshot } from './snapshot.mjs';
+import { projectArgs } from './suites.mts';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const output = path.join(root, 'coverage-report');
@@ -154,6 +155,7 @@ async function main() {
         'coverage:run requires the repository config and reporters; list/UI/config/reporter/snapshot-update overrides are unsupported.',
       );
     }
+    const projects = projectArgs(process.env.CI_SUITE);
     const workers = process.env.CI_PLAYWRIGHT_WORKERS ?? '1';
     if (!['1', '2', '4'].includes(workers)) {
       throw new Error('CI_PLAYWRIGHT_WORKERS must be 1, 2 or 4');
@@ -164,6 +166,7 @@ async function main() {
       `--workers=${workers}`,
       '--retries=0',
       '--update-snapshots=none',
+      ...projects,
       ...args,
     ];
     const context = {

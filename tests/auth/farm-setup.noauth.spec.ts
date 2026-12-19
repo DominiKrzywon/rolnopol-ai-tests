@@ -127,25 +127,36 @@ test.describe('E2E user journeys', () => {
           const managementPage = new ManagementPage(sellerPage);
           const marketplaceSeller = new MarketplacePage(sellerPage);
 
-          await managementPage.goto();
-
-          soldField = await createField(sellerPage, {
-            name: `E2E field ${testRunId}`,
-          });
+          soldField = await test.step(
+            'create seller field',
+            async () => {
+              await managementPage.goto();
+              return createField(sellerPage, {
+                name: `E2E field ${testRunId}`,
+              });
+            },
+            { timeout: 20000 },
+          );
 
           await expect(managementPage.fieldAddedMessage).toBeVisible();
 
-          await marketplaceSeller.gotoForOffer();
+          await test.step(
+            'publish seller offer',
+            async () => {
+              await marketplaceSeller.gotoForOffer();
 
-          await createMarketplaceOffer(sellerPage, {
-            itemType: 'field',
-            itemId: soldField.id,
-            price: offerPrice,
-            description: offerDescription,
-          });
+              await createMarketplaceOffer(sellerPage, {
+                itemType: 'field',
+                itemId: soldField.id,
+                price: offerPrice,
+                description: offerDescription,
+              });
 
-          await expect(marketplaceSeller.notificationMessage).toHaveText(
-            expectedOfferMessage,
+              await expect(marketplaceSeller.notificationMessage).toHaveText(
+                expectedOfferMessage,
+              );
+            },
+            { timeout: 20000 },
           );
         });
 
@@ -176,8 +187,7 @@ test.describe('E2E user journeys', () => {
           });
         });
       } finally {
-        await sellerContext.close();
-        await buyerContext.close();
+        await Promise.all([sellerContext.close(), buyerContext.close()]);
       }
     },
   );

@@ -104,7 +104,7 @@ if (import.meta.main) {
     coverageRun: Number(env.COVERAGE_MS),
   };
   const lines = [
-    '## Playwright timing',
+    '## Playwright timing - ' + (env.CI_SUITE ?? 'full'),
     '',
     'Playwright: ' +
       seconds(data.duration) +
@@ -140,6 +140,7 @@ if (import.meta.main) {
   ];
   const timing = {
     ...data,
+    suite: env.CI_SUITE ?? 'full',
     phasesMs: phases,
     revision: env.GITHUB_SHA,
     workflowRun: env.GITHUB_RUN_ID,

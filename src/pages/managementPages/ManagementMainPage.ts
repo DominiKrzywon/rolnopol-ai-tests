@@ -110,6 +110,12 @@ export class ManagementPage extends BasePage {
     deleteAnimal: this.page.locator('button[title="Delete Animal"]'),
   };
 
+  override async goto(): Promise<void> {
+    await super.goto();
+    // Rolnopol inserts the field filter during the final, synchronous part of init().
+    await this.searchFieldInput.waitFor({ state: 'visible', timeout: 10000 });
+  }
+
   async openAddFieldModal(): Promise<void> {
     await this.addFieldModal.click();
   }

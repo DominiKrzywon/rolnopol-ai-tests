@@ -3,6 +3,14 @@ name: Playwright Tests
 on:
   workflow_dispatch:
     inputs:
+      execution:
+        description: Run together or split across three runners
+        type: choice
+        required: true
+        default: full
+        options:
+          - full
+          - matrix
       workers:
         description: Playwright workers per runner
         type: choice
@@ -62,11 +70,17 @@ jobs:
         run: echo "ms=$(( $(date +%s%3N) - JOB_START_MS ))" >> "$GITHUB_OUTPUT"
 
   test:
+    name: Playwright (${{ matrix.suite }}, ${{ inputs.workers }} workers)
     needs: quality
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(inputs.execution == 'matrix' && '["api","desktop","mobile"]' || '["full"]') }}
     runs-on: ubuntu-26.04
     environment: dev
     timeout-minutes: 10
     env:
+      CI_SUITE: ${{ matrix.suite }}
       BASE_URL: http://localhost:3000
       COVERAGE_APP_VERSION: '1.126.0'
       EMPTY_USER_EMAIL: ${{ secrets.EMPTY_USER_EMAIL }}
@@ -180,7 +194,7 @@ jobs:
         if: ${{ success() || failure() }}
         uses: actions/upload-artifact@v6
         with:
-          name: rolnopol-${{ github.run_id }}-${{ github.run_attempt }}
+          name: rolnopol-${{ matrix.suite }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             playwright-report/
             coverage-report/

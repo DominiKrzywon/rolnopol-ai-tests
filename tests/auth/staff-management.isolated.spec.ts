@@ -342,6 +342,7 @@ test.describe('Staff & Fields Management - Delete Animal', () => {
       await managementPage.editAnimalAmountModal.clear();
       await managementPage.editAnimalAmountModal.fill(String(newAnimalAmount));
       await managementPage.editAnimalSaveButton.click();
+      await expect(managementPage.editAnimalSaveButton).toBeHidden();
 
       await managementPage.goto();
 
@@ -361,6 +362,10 @@ test.describe('Staff & Fields Management - Delete Animal', () => {
       await expect(managementPage.animalCards).toHaveCount(1);
 
       const animalCard = managementPage.animalCards;
+      await expect(animalCard).toHaveAttribute(
+        'data-animal-id',
+        String(createdAnimal.id),
+      );
 
       await expect(managementPage.getAnimalTypeLabel(animalCard)).toHaveText(
         newType,
