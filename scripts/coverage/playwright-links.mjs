@@ -100,8 +100,9 @@ export async function loadPlaywrightLinks(file, run) {
   }
 }
 
-export function playwrightTestLink(id) {
+export function playwrightTestLink(id, suite) {
+  if (suite && !['api', 'desktop', 'mobile'].includes(suite)) return null;
   return validId(id)
-    ? `../playwright-report/index.html#?testId=${encodeURIComponent(id)}`
+    ? `../playwright-report/${suite ? suite + '/' : ''}index.html#?testId=${encodeURIComponent(id)}`
     : null;
 }

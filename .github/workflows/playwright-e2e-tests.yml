@@ -21,6 +21,10 @@ on:
           - '2'
           - '4'
 
+permissions:
+  contents: read
+  actions: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -199,3 +203,50 @@ jobs:
             playwright-report/
             coverage-report/
           retention-days: 30
+
+      - name: Record full run history
+        if: ${{ !cancelled() && matrix.suite == 'full' && hashFiles('coverage-report/timing.json') != '' && hashFiles('coverage-report/coverage.json') != '' }}
+        uses: ./.github/actions/ci-history
+        env:
+          CI_MODE: full
+        with:
+          source: coverage-report
+
+  aggregate:
+    name: Combined scenario report
+    needs: [quality, test]
+    if: ${{ !cancelled() && inputs.execution == 'matrix' && needs.quality.result == 'success' }}
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: 'package.json'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: rolnopol-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .local/matrix-input
+      - name: Validate and combine all three suites
+        run: npm run coverage:merge -- .local/matrix-input
+      - name: Upload combined report
+        if: ${{ !cancelled() && hashFiles('.local/matrix-report/coverage-report/index.html') != '' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: rolnopol-combined-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .local/matrix-report/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Record combined matrix history
+        if: ${{ !cancelled() && hashFiles('.local/matrix-report/coverage-report/coverage.json') != '' }}
+        uses: ./.github/actions/ci-history
+        env:
+          CI_MODE: matrix
+        with:
+          source: .local/matrix-report/coverage-report

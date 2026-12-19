@@ -186,8 +186,8 @@ function failureDetails(failure) {
 function executionDetails(item) {
   const runs = item.execution.runs
     .map((run, index) => {
-      const link = playwrightTestLink(run.playwrightTestId);
-      return `<div class="execution-run"><h4>${escapeHtml(run.project)} · Execution ${index + 1} · ${escapeHtml(run.status)}</h4><p>Duration: ${duration(run.durationMs)} (all attempts)</p>${run.attempts.map((attempt) => `<div class="attempt"><p>Retry ${escapeHtml(attempt.retry ?? 0)} · ${escapeHtml(attempt.status)} · Duration: ${duration(attempt.durationMs)}</p>${failureDetails(attempt.failure)}</div>`).join('')}${link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">Open in Playwright report</a>` : '<small>Direct test link unavailable: no matching Playwright HTML test was verified.</small>'}</div>`;
+      const link = playwrightTestLink(run.playwrightTestId, run.matrixSuite);
+      return `<div class="execution-run"><h4>${escapeHtml(run.project)}${run.matrixSuite ? ' / ' + escapeHtml(run.matrixSuite) : ''} · Execution ${index + 1} · ${escapeHtml(run.status)}</h4><p>Duration: ${duration(run.durationMs)} (all attempts)</p>${run.attempts.map((attempt) => `<div class="attempt"><p>Retry ${escapeHtml(attempt.retry ?? 0)} · ${escapeHtml(attempt.status)} · Duration: ${duration(attempt.durationMs)}</p>${failureDetails(attempt.failure)}</div>`).join('')}${link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">Open in Playwright report</a>` : '<small>Direct test link unavailable: no matching Playwright HTML test was verified.</small>'}</div>`;
     })
     .join('');
   return `<p>Layer: ${escapeHtml(item.scenario.layer)} · Total duration: ${duration(item.execution.durationMs)}</p>${item.notes && item.notes !== '-' ? `<p>${escapeHtml(item.notes)}</p>` : ''}<p>Implementation: ${item.tests.map((test) => `${escapeHtml(test.project)} — ${escapeHtml('tests/' + test.file)}:${escapeHtml(test.line)}`).join('<br>') || 'No collected test'}</p>${runs || '<p>No execution recorded.</p>'}`;
@@ -215,7 +215,10 @@ function resultStatus(report) {
 function runDetails(report) {
   if (!report.run) return '';
   const run = report.run;
-  return `<details id="run-details"><summary>Run details</summary><p>Started: ${escapeHtml(run.startTime)} · Duration: ${duration(run.durationMs)} · Workers: ${escapeHtml(run.workers)} · Global errors: ${escapeHtml(run.globalErrorCount)}</p><p>Setup entries: ${report.infrastructure.length}</p>${report.infrastructure.map((entry) => `<p>${escapeHtml(entry.project)}: <strong>${escapeHtml(entry.status)}</strong> · ${duration(entry.durationMs)}</p>${failureDetails(entry.failure)}`).join('')}<a href="coverage.json">Full report JSON</a></details>`;
+  const matrix = run.matrix
+    ? `<section id="matrix"><h3>Matrix results</h3><p>${run.matrix.executions} executions · ${run.matrix.unique} unique test and project pairs including setup · ${run.matrix.healthChecks} health checks. Duration spans the first start to the last finish. Workers are per runner.</p><table><thead><tr><th>Suite</th><th>Expected</th><th>Unexpected</th><th>Flaky</th><th>Skipped</th><th>Playwright</th><th>Job step</th></tr></thead><tbody>${run.matrix.suites.map((row) => `<tr><td><a href="../playwright-report/${escapeHtml(row.suite)}/index.html">${escapeHtml(row.suite)}</a></td><td>${row.expected}</td><td>${row.unexpected}</td><td>${row.flaky}</td><td>${row.skipped}</td><td>${duration(row.duration)}</td><td>${escapeHtml(row.outcome)}</td></tr>`).join('')}</tbody></table></section>`
+    : '';
+  return `${matrix}<details id="run-details"><summary>Run details</summary><p>Started: ${escapeHtml(run.startTime)} · Duration: ${duration(run.durationMs)} · Workers: ${escapeHtml(run.workers)} · Global errors: ${escapeHtml(run.globalErrorCount)}</p><p>Setup entries: ${report.infrastructure.length}</p>${report.infrastructure.map((entry) => `<p>${escapeHtml(entry.project)}: <strong>${escapeHtml(entry.status)}</strong> · ${duration(entry.durationMs)}</p>${failureDetails(entry.failure)}`).join('')}<a href="coverage.json">Full report JSON</a></details>`;
 }
 
 export function renderReport(

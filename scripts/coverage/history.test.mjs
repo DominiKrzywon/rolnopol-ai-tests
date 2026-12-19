@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
+import { saveHistory } from './ci-history.mjs';
 import {
   analyzeHistory,
   analyzeRuns,
@@ -303,4 +304,85 @@ test('incomplete archives fail visibly and empty history is explicit', (t) => {
   );
   mkdirSync(path.join(history, 'interrupted-copy'));
   assert.throws(() => analyzeHistory(history), /Incomplete archive/);
+});
+
+test('CI restores full attempts, preserves failures and isolates timing baselines', (t) => {
+  const source = temporary(t);
+  const output = path.join(source, 'history');
+  const env = {
+    GITHUB_REPOSITORY: 'owner/tests',
+    GITHUB_WORKFLOW_REF: 'workflow@main',
+    GITHUB_SHA: 'a'.repeat(40),
+    CI_MODE: 'full',
+    GITHUB_RUN_ID: '123',
+    GITHUB_RUN_ATTEMPT: '1',
+    GITHUB_STEP_SUMMARY: path.join(source, 'job.md'),
+  };
+  const read = (name) =>
+    JSON.parse(readFileSync(path.join(output, name), 'utf8'));
+  function publish(attempt, failed, workers, previous) {
+    const input = sample(
+      'run-' + attempt,
+      [failed ? 'failed' : 'passed'],
+      (raw) => {
+        Object.assign(raw.stats, {
+          expected: failed ? 0 : 1,
+          unexpected: failed ? 1 : 0,
+          skipped: 0,
+          flaky: 0,
+          startTime: new Date(attempt * 1000).toISOString(),
+        });
+        raw.config.workers = workers;
+      },
+    );
+    const provenance = input.report.run.provenance;
+    Object.assign(provenance, {
+      revision: env.GITHUB_SHA,
+      fingerprint: 'b'.repeat(64),
+    });
+    input.report.snapshot = {
+      revision: provenance.revision,
+      fingerprint: provenance.fingerprint,
+    };
+    input.raw.config.metadata.coverage = provenance;
+    save(source, input);
+    env.GITHUB_RUN_ATTEMPT = String(attempt);
+    writeFileSync(
+      path.join(source, 'timing.json'),
+      JSON.stringify({
+        ...provenance,
+        workflowRun: '123',
+        attempt: String(attempt),
+        suite: 'full',
+        duration: 30,
+        outcome: failed ? 'failure' : 'success',
+      }),
+    );
+    saveHistory({ source, output, env, previous });
+    return read('records.json');
+  }
+  let state = publish(1, false, 1);
+  state = publish(2, true, 1, state);
+  state = publish(3, false, 4, state);
+  publish(4, false, 1, state);
+  const rows = read('summary.json').runs;
+  assert.deepEqual(
+    rows.map((r) => r.ci.previousCount),
+    [0, 1, 0, 1],
+  );
+  assert.equal(rows[1].ci.outcome, 'failure');
+  assert.equal(rows[3].ci.previousMedianMs, 30);
+  assert.match(
+    readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'),
+    /actions\/runs\/123\/attempts\/4/,
+  );
+  assert.match(
+    readFileSync(path.join(output, 'summary.html'), 'utf8'),
+    /Previous median/,
+  );
+  assert.throws(
+    () =>
+      saveHistory({ source, output, env: { ...env, GITHUB_RUN_ATTEMPT: '9' } }),
+    /workflow attempt/,
+  );
 });

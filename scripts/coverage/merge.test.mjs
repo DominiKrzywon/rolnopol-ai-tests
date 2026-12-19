@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { combine } from './merge.mjs';
+import { matrixSuites, suiteProjects } from './suites.mts';
+
+const identity = { run: '40', attempt: '1' };
+const snapshot = { revision: 'abc', fingerprint: 'test-source' };
+const inventory = {
+  snapshot,
+  tests: [...new Set(matrixSuites.flatMap(suiteProjects))].map((project) => ({
+    project,
+    infrastructure: project === 'setup-demo-user',
+    caseIds: [project],
+  })),
+};
+function fixture() {
+  return Object.fromEntries(
+    matrixSuites.map((suite, index) => {
+      const projects = suiteProjects(suite).map((name) => ({
+        name,
+        repeatEach: 1,
+      }));
+      const tests = projects.map((p) => ({
+        projectName: p.name,
+        status: 'expected',
+        expectedStatus: 'passed',
+        annotations:
+          p.name === 'setup-demo-user'
+            ? [{ type: 'coverage-role', description: 'setup' }]
+            : [{ type: 'case-id', description: p.name }],
+        results: [{ duration: 5, status: 'passed' }],
+      }));
+      const stats = {
+        startTime: new Date(index * 100).toISOString(),
+        duration: 1000,
+        expected: tests.length,
+        skipped: 0,
+        flaky: 0,
+        unexpected: 0,
+      };
+      const coverage = {
+        ...snapshot,
+        runId: suite,
+        applicationVersion: '1.126.0',
+      };
+      return [
+        suite,
+        {
+          timing: {
+            ...stats,
+            ...coverage,
+            suite,
+            total: tests.length,
+            workflowRun: '40',
+            attempt: '1',
+            workers: 1,
+            outcome: 'success',
+          },
+          run: {
+            config: { metadata: { coverage }, workers: 1, projects },
+            errors: [],
+            stats,
+            suites: [{ specs: [{ tests }] }],
+          },
+        },
+      ];
+    }),
+  );
+}
+
+test('overlapping suites preserve repeated health checks and calculate elapsed time', () => {
+  const { run, matrix } = combine(fixture(), inventory, identity);
+  assert.equal(run.stats.duration, 1200);
+  assert.equal(matrix.unique, 9);
+  assert.equal(matrix.executions, 11);
+  assert.equal(matrix.healthChecks, 3);
+  assert.equal(run.config.projects.length, 9);
+});
+test('a failed health check remains visible alongside two passes', () => {
+  const parts = fixture();
+  const { run, timing } = parts.mobile;
+  const health = run.suites[0].specs[0].tests[0];
+  health.status = 'unexpected';
+  health.results[0].status = 'failed';
+  for (const target of [timing, run.stats]) {
+    target.expected--;
+    target.unexpected++;
+  }
+  timing.outcome = 'failure';
+  const merged = combine(parts, inventory, identity);
+  assert.equal(merged.run.stats.unexpected, 1);
+  assert.equal(merged.run.suites[2].specs[0].tests[0].matrixSuite, 'mobile');
+});
+for (const [label, mutate] of [
+  ['missing runner', (p) => delete p.api],
+  ['wrong attempt', (p) => (p.desktop.timing.attempt = '2')],
+  [
+    'stale fingerprint',
+    (p) => (p.api.run.config.metadata.coverage.fingerprint = 'other'),
+  ],
+  [
+    'wrong application',
+    (p) => (p.mobile.run.config.metadata.coverage.applicationVersion = 'other'),
+  ],
+  ['wrong commit', (p) => (p.api.timing.revision = 'other')],
+  [
+    'unknown test',
+    (p) =>
+      (p.api.run.suites[0].specs[0].tests[1].annotations[0].description =
+        'other'),
+  ],
+]) {
+  test('rejects ' + label, () => {
+    const parts = fixture();
+    mutate(parts);
+    assert.throws(
+      () => combine(parts, inventory, identity),
+      /Missing artifact|inconsistent|unexpected or duplicate/,
+    );
+  });
+}

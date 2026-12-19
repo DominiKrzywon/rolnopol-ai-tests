@@ -20,7 +20,7 @@ const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const writeJson = (file, value) =>
   writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
 
-function evidence(directory) {
+export function evidence(directory) {
   const report = readJson(path.join(directory, 'coverage.json'));
   const raw = readJson(path.join(directory, 'playwright-results.json'));
   validateCoverageReport(report);

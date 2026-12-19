@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import {
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   unlinkSync,
   writeFileSync,
@@ -11,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { renderReport } from './html.mjs';
+import { mergeArtifacts, publishSummary } from './merge.mjs';
 import {
   buildReport,
   parseCatalog,
@@ -22,7 +24,15 @@ import { sourceSnapshot } from './snapshot.mjs';
 import { projectArgs } from './suites.mts';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const output = path.join(root, 'coverage-report');
+const merging = process.argv[2] === 'merge';
+const matrixOutput = path.join(root, '.local', 'matrix-report');
+// A second local merge must not mix traces with an earlier report.
+const destination = !merging
+  ? root
+  : existsSync(matrixOutput)
+    ? mkdtempSync(matrixOutput + '-')
+    : matrixOutput;
+const output = path.join(destination, 'coverage-report');
 const inventoryFile = path.join(output, 'inventory.json');
 const resultsFile = path.join(output, 'playwright-results.json');
 const command = process.argv[2];
@@ -74,7 +84,7 @@ function collect() {
   return inventory;
 }
 
-async function generate(resultPath) {
+async function generate(resultPath, combined) {
   const plan = read('docs/TEST_PLAN.md');
   const catalog = read('docs/TEST_CASES.md');
   const reporting = read('docs/REPORTING.md');
@@ -87,11 +97,13 @@ async function generate(resultPath) {
     inventory,
     run,
     sourceSnapshot(root),
-    await loadPlaywrightLinks(
-      path.join(root, 'playwright-report/index.html'),
-      run,
-    ),
+    combined?.links ??
+      (await loadPlaywrightLinks(
+        path.join(root, 'playwright-report/index.html'),
+        run,
+      )),
   );
+  if (combined) report.run.matrix = combined.matrix;
   report.documents = {
     readme,
     testPlan: plan,
@@ -108,18 +120,33 @@ async function generate(resultPath) {
   writeFileSync(
     path.join(output, 'index.html'),
     renderReport(report, readme, plan, standards, {
-      historyAvailable: existsSync(
-        path.join(root, 'playwright-report-ci/learning-history/summary.html'),
-      ),
+      historyAvailable:
+        !merging &&
+        existsSync(
+          path.join(root, 'playwright-report-ci/learning-history/summary.html'),
+        ),
     }),
   );
+  if (combined) publishSummary(report);
   process.stdout.write(
     `Report: ${path.join(output, 'index.html')}\nImplemented: ${report.metrics.implemented}/${report.metrics.denominator}; result freshness: ${report.freshness}\n`,
   );
 }
 
 async function main() {
-  if (command === 'collect' || command === 'validate') {
+  if (merging) {
+    if (args.length !== 1)
+      throw new Error('Use npm run coverage:merge -- <artifact-directory>');
+    const inventory = collect();
+    const combined = await mergeArtifacts(
+      path.resolve(args[0]),
+      destination,
+      inventory,
+    );
+    writeJson(resultsFile, combined.run);
+    writeJson(path.join(output, 'matrix.json'), combined.matrix);
+    await generate(resultsFile, combined);
+  } else if (command === 'collect' || command === 'validate') {
     if (args.length)
       throw new Error(
         `${command} does not accept filters; inventory must be complete.`,
@@ -191,7 +218,7 @@ async function main() {
     process.exitCode = code;
   } else {
     throw new Error(
-      'Usage: node scripts/coverage/cli.mjs collect|validate|verify|run|report',
+      'Usage: node scripts/coverage/cli.mjs collect|validate|verify|run|report|merge',
     );
   }
 }

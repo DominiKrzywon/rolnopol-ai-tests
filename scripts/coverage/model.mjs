@@ -231,6 +231,7 @@ export function buildReport(
     }));
     const summary = {
       project: entry.projectName,
+      ...(entry.matrixSuite ? { matrixSuite: entry.matrixSuite } : {}),
       status: outcome(entry),
       expectedStatus: entry.expectedStatus,
       durationMs: attempts.reduce(
@@ -259,7 +260,8 @@ export function buildReport(
         ? playwrightReport.tests.filter(
             (test) =>
               test.caseId === ids[0].description &&
-              test.project === entry.projectName,
+              test.project === entry.projectName &&
+              test.matrixSuite === entry.matrixSuite,
           )
         : [];
     if (new Set(links.map((test) => test.playwrightTestId)).size === 1)

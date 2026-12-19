@@ -7,6 +7,14 @@ const escape = (value) =>
     .replaceAll("'", '&#39;');
 
 export function renderSummaryHtml(summary) {
+  const ciMode = Boolean(summary.repository);
+  const github = (ci) =>
+    'https://github.com/' +
+    summary.repository +
+    '/actions/runs/' +
+    ci.workflowRun +
+    '/attempts/' +
+    ci.attempt;
   const latest = summary.runs.at(-1);
   const rows = summary.runs
     .map((run) => {
@@ -37,8 +45,12 @@ export function renderSummaryHtml(summary) {
           return `<li><code>${escape(item)}</code>${labels}</li>`;
         })
         .join('');
+      const ci = run.ci;
+      const ciDetails = ci
+        ? `<div><a href="${escape(github(ci))}">#${escape(ci.workflowRun)} / ${escape(ci.attempt)}</a> · <strong class="${ci.outcome === 'failure' ? 'fail' : 'pass'}">${escape(ci.outcome)}</strong></div><div>${escape(ci.mode)} · ${ci.workers} workers per runner</div><div>Confirmed ${ci.confirmed ?? 'N/A'}/${ci.denominator}</div><details><summary>Execution details</summary>Rolnopol ${escape(ci.applicationVersion)} · ${escape(ci.revision.slice(0, 8))}<br>Expected ${ci.stats.expected} · Unexpected ${ci.stats.unexpected}<br>${ci.suites.map((s) => escape(s.suite) + ' ' + (s.duration / 1000).toFixed(2) + ' s').join(' · ')}<br>${ci.previousMedianMs === null ? 'No comparable baseline' : 'Previous median ' + (ci.previousMedianMs / 1000).toFixed(2) + ' s (' + ci.previousCount + ' attempts)'}</details>`
+        : '';
       return `<tr>
-      <th scope="row"><time>${escape(run.date)}</time><details><summary>Run ID</summary><code>${escape(run.runId)}</code></details></th>
+      <th scope="row"><time>${escape(run.date)}</time>${ciDetails}<details><summary>Run ID</summary><code>${escape(run.runId)}</code></details></th>
       <td><details><summary><code>${escape(run.source.slice(0, 10))}</code></summary><code>${escape(run.source)}</code></details></td>
       <td><details><summary>${escape(projects.join(', ') || 'No observations')} · ${run.scope.length} cases</summary><ul>${scopeItems}</ul></details></td>
       <td class="number pass">${passed}</td><td class="number ${failed ? 'fail' : ''}">${failed}</td>
@@ -103,7 +115,7 @@ export function renderSummaryHtml(summary) {
 </style>
 </head>
 <body><main>
-<header><div><div class="eyebrow">Rolnopol / Learning workspace</div><h1>Test run history</h1><p>Archived executions in chronological order. Expand a source or scope for details.</p><a href="../../coverage-report/index.html">Latest scenario coverage</a></div><a class="download" href="summary.json" download>Download JSON</a></header>
+<header><div><div class="eyebrow">Rolnopol / ${ciMode ? 'GitHub Actions' : 'Learning workspace'}</div><h1>Test run history</h1><p>Archived executions in chronological order. Expand a source or scope for details.</p>${ciMode ? '<a href="' + escape(github(latest.ci)) + '">Latest workflow attempt</a>' : '<a href="../../coverage-report/index.html">Latest scenario coverage</a>'}</div><a class="download" href="summary.json" download>Download JSON</a></header>
 <section class="cards" aria-label="History and latest run">
 <div class="card"><span>Archived runs</span><strong>${summary.runs.length}</strong></div>
 <div class="card"><span>Latest run · passed observations</span><strong class="pass">${latest ? latest.counts.passed || 0 : '—'}</strong></div>
@@ -111,6 +123,6 @@ export function renderSummaryHtml(summary) {
 <div class="card"><span>Latest run · global errors</span><strong class="${latest?.globalErrors ? 'fail' : ''}">${latest ? latest.globalErrors : '—'}</strong></div>
 </section>
 <div class="panel">${summary.runs.length ? `<div class="scroll" tabindex="0" role="region" aria-label="Archived run results"><table><caption>All archived runs · dates in UTC</caption><thead><tr><th scope="col">Date</th><th scope="col">Test source</th><th scope="col">Observed scope</th><th scope="col">Pass</th><th scope="col">Fail</th><th scope="col">Flaky</th><th scope="col">Skip</th><th scope="col">Other</th><th scope="col">Run (s)</th><th scope="col">Errors</th><th scope="col">Changed</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">No archived runs. Run <code>npm run coverage:archive</code> after <code>npm run coverage:run</code>, then regenerate this summary.</p>'}</div>
-<div class="notes"><p>Counts include repetitions. Scope counts unique case/project pairs. Health cases are included; setup and excluded cases are omitted. Other outcomes expand to their original categories. Run duration is wall-clock time, including setup.</p><p>Changed compares observed scope and test source with the previous row. Historical outcomes do not establish current coverage, a regression cause, or test stability. Application version is omitted.</p><p>Refresh with <code>npm run coverage:summary</code>. Source data: <a href="summary.json">summary.json</a> · <a href="history.md">Detailed history</a>.</p></div>
+<div class="notes"><p>Counts include repetitions. Scope counts unique case/project pairs. Health cases are included; setup and excluded cases are omitted. Other outcomes expand to their original categories. Run duration is wall-clock time, including setup.</p><p>Changed compares observed scope and test source with the previous row. Historical outcomes do not establish current coverage, a regression cause, or test stability. ${ciMode ? 'Execution details include setup in Playwright totals. Baselines use earlier successful runs with matching conditions and no skips or flaky outcomes.' : 'Application version is omitted.'}</p><p>${ciMode ? 'Automatically updated by GitHub Actions.' : 'Refresh with <code>npm run coverage:summary</code>.'} Source data: <a href="summary.json">summary.json</a> · <a href="history.md">Detailed history</a>.</p></div>
 </main></body></html>`;
 }

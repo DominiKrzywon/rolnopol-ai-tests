@@ -169,9 +169,64 @@ Each job uploads its own `rolnopol-<suite>-<run>-<attempt>` artifact even
 after test failures. Job summaries show the suite. A failing suite leaves
 the workflow red while the other jobs continue. Each suite runs its own
 health check and desktop runs demo setup. Do not sum coverage percentages
-or treat one partial report as full confirmation. Full mode remains the
-source of a single combined report.
+or treat one partial report as full confirmation. After the three jobs, **Combined scenario report** validates the artifacts
+and uploads `rolnopol-combined-<run>-<attempt>`. Extract the whole archive and
+open `coverage-report/index.html`. The table links to each original Playwright
+report. Case details link to the matching test in that suite.
+
+The combined report keeps every execution, including a health check per
+runner. A scenario is confirmed only when all required observations pass.
+Matrix duration spans the earliest Playwright start to the latest finish.
+`matrix.json` contains per-suite results and timing. A failed suite still
+produces a combined report when evidence is complete. Missing artifacts,
+mixed revisions or attempts and missing tests fail aggregation. Rerun all
+jobs together to obtain a complete attempt.
+
+For a local merge, extract each suite into its own original artifact name
+under `.local/matrix-input` on the same revision with matching sources.
+Run `npm run coverage:merge -- .local/matrix-input` and open
+`.local/matrix-report/coverage-report/index.html`. If that directory already exists, the command prints a new output path and preserves the earlier report.
 
 To reproduce one job locally in PowerShell, set `$env:CI_SUITE='desktop'`,
 run `npm run coverage:run`, then use `Remove-Item Env:CI_SUITE`.
 The other supported selections are `api`, `mobile` and `full`.
+
+## CI run history
+
+1. Run **Playwright Tests** on the desired branch. In `full` mode the test
+   job records the report after upload. In `matrix` mode **Combined scenario
+   report** records the merged evidence once, after all three suites.
+2. The local action in `.github/actions/ci-history` uses the read-only Actions
+   token to find the newest retained history artifact for this workflow and
+   ref. Only `records.json` is extracted. The first run starts an empty
+   window. Earlier individual reports and local archives are not imported.
+3. `npm run ci:history` checks the current report against Playwright JSON,
+   timing, revision, run ID and attempt. It keeps up to 50 attempts in
+   chronological order. A re-run gets its own attempt number. Replaying the
+   same input is idempotent. Conflicting records, invalid previous data and
+   download errors fail the history step without replacing the snapshot.
+4. The local history analyzer groups observations by case and project under
+   matching conditions. The baseline is the median Playwright time of earlier
+   successful attempts with the same revision, source fingerprint, mode,
+   workers, projects, application and Playwright versions, with zero skipped
+   or flaky tests. A new commit starts a new comparison group. Matrix time
+   spans the first start to the last finish, excluding runner preparation.
+5. Open **CI history** in the job summary for the latest ten attempts and
+   links to GitHub. Download and extract
+   `rolnopol-history-<ref-hash>-<run-id>-<attempt>`, then open `summary.html`.
+   Expand **Execution details** for suite times and the baseline. Playwright
+   totals include setup and repeated health checks. Confirmed coverage counts
+   distinct scenarios. See `summary.json` for rows and `history.md` or
+   `history.json` for grouped observations.
+
+Complete failed test runs remain visible. Cancellation or missing evidence
+can leave a gap. For a matrix re-run choose **Re-run all jobs** to keep
+all three suites on one attempt. Result indicates the test outcome, not
+the status of unrelated workflow steps.
+
+Each history artifact requests 90 days of retention, subject to repository
+limits. New snapshots carry older entries forward within the 50-attempt
+window. If no snapshot remains, the next run starts over. Snapshots contain
+identifiers, versions, outcomes, counts and timings. Raw errors, attachments,
+session data and Playwright traces are excluded. Local `coverage:archive`,
+`coverage:history` and `coverage:summary` remain independent.
