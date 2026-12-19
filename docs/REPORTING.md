@@ -117,3 +117,29 @@ application copy and writes `coverage-report/app-code/index.html`,
 frontend; it also replaces the latest scenario results.
 
 [Back to setup](../README.md)
+
+## CI timing
+
+Run **Playwright Tests** manually in GitHub Actions. Open the run summary
+for the timing table. The usual artifact contains
+`coverage-report/timing.json`. Locally, `npm run ci:timing` reads the last
+`coverage-report/playwright-results.json` and replaces only the timing file.
+Check its start time and scope before interpreting the result.
+
+1. `quality` measures checkout through catalog validation on the first runner.
+2. `preparation` measures checkout, installs and app startup through the
+   health check on the second runner.
+3. `coverageRun` measures the entire coverage command, including collection,
+   Playwright and report generation. The original exit code is preserved.
+4. Playwright's `duration` is part of that command. Project totals add all
+   attempt durations, including retries. Attempts can overlap. Test counts
+   include setup and skipped tests. JSON durations are in milliseconds.
+5. The timing step also runs after a failed test command. Missing, empty or
+   inconsistent input fails that step. The existing artifact step still runs.
+
+Use the Actions run duration for end-to-end time including job transitions
+and artifact upload. Local reports lack CI phase measurements.
+For a baseline, take the median of three successful full runs on the same
+revision and application version with one worker, zero retries and matching
+cache state. Compare test counts, skips and failures before comparing speed.
+Keep failed runs visible for stability analysis.

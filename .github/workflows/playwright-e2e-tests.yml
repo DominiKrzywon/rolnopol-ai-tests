@@ -10,8 +10,13 @@ concurrency:
 jobs:
   quality:
     name: Lint, Format & Type Check
+    outputs:
+      quality_ms: ${{ steps.quality-time.outputs.ms }}
     runs-on: ubuntu-26.04
     steps:
+      - name: Start job timer
+        run: echo "JOB_START_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+
       - name: Checkout code
         uses: actions/checkout@v5
 
@@ -42,6 +47,10 @@ jobs:
       - name: Validate scenario catalog and collected IDs
         run: npm run coverage:validate
 
+      - name: Measure quality checks
+        id: quality-time
+        run: echo "ms=$(( $(date +%s%3N) - JOB_START_MS ))" >> "$GITHUB_OUTPUT"
+
   test:
     needs: quality
     runs-on: ubuntu-26.04
@@ -49,6 +58,7 @@ jobs:
     timeout-minutes: 10
     env:
       BASE_URL: http://localhost:3000
+      COVERAGE_APP_VERSION: '1.126.0'
       EMPTY_USER_EMAIL: ${{ secrets.EMPTY_USER_EMAIL }}
       EMPTY_USER_PASSWORD: ${{ secrets.EMPTY_USER_PASSWORD }}
       EMPTY_USER_DISPLAY_NAME: ${{ vars.EMPTY_USER_DISPLAY_NAME }}
@@ -56,6 +66,9 @@ jobs:
       DEMO_USER_PASSWORD: ${{ secrets.DEMO_USER_PASSWORD }}
       DEMO_USER_DISPLAY_NAME: ${{ vars.DEMO_USER_DISPLAY_NAME }}
     steps:
+      - name: Start job timer
+        run: echo "JOB_START_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+
       - name: Checkout code
         uses: actions/checkout@v5
 
@@ -126,7 +139,22 @@ jobs:
           exit 1
 
       - name: Run Playwright tests
-        run: npm run coverage:run
+        id: suite
+        run: |
+          start=$(date +%s%3N)
+          echo "PREPARE_MS=$(( start - JOB_START_MS ))" >> "$GITHUB_ENV"
+          status=0
+          npm run coverage:run || status=$?
+          echo "COVERAGE_MS=$(( $(date +%s%3N) - start ))" >> "$GITHUB_ENV"
+          exit "$status"
+
+      - name: Publish test timing
+        if: ${{ !cancelled() && (steps.suite.outcome == 'success' || steps.suite.outcome == 'failure') }}
+        env:
+          QUALITY_MS: ${{ needs.quality.outputs.quality_ms }}
+          BROWSER_CACHE_HIT: ${{ steps.cache-browsers.outputs.cache-hit }}
+          TEST_OUTCOME: ${{ steps.suite.outcome }}
+        run: npm run ci:timing
 
       - name: Preserve available coverage evidence
         if: ${{ success() || failure() }}

@@ -14,6 +14,7 @@
     "test:report": "npx playwright show-report",
     "install:drivers": "npx playwright install",
     "check": "npm run format && npm run lint && npm run tsc:check",
+    "ci:timing": "node scripts/timing.mts",
     "check:ci": "npm run format:check && npm run lint && npm run tsc:check",
     "format": "npx prettier --write .",
     "format:check": "npm run format:check:non-ts",
