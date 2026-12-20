@@ -14,7 +14,7 @@ test.describe('profile isolated tests', () => {
     async ({ freshUser, profilePage, page }) => {
       const expectedSuccessMessageUI = 'Profile information updated';
       const expectedSuccessMessageAPI = 'Profile updated successfully';
-      const expectedUpdatedName = faker.person.firstName();
+      const expectedUpdatedName = `User_${faker.string.alphanumeric(10)}`;
       const userEmail = freshUser.email;
 
       await profilePage.goto();
