@@ -19,6 +19,9 @@ import {
 import { CreatedStaff, StaffListResponse } from 'src/types/testData';
 
 test.describe('Farm API', () => {
+  // Avoid overlapping field and assignment writes to the shared Rolnopol database.
+  test.describe.configure({ mode: 'default' });
+
   test(
     'should reject anonymous fields request without exposing field data',
     {

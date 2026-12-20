@@ -59,6 +59,8 @@ export function schedule(
     movable.forEach((name, j) =>
       plan[matrixSuites[Math.floor(i / 3 ** j) % 3]].push(name),
     );
+    // Keep API farm mutations off the runner serving assignment UI tests.
+    if (plan.api.includes('isolated-user-tests')) continue;
     const peak = score(plan);
     if (peak < best) {
       best = peak;

@@ -312,7 +312,8 @@ With less evidence or balancing disabled it keeps the original split.
 Each project's cost is the median of summed test durations per attempt.
 These sums estimate work, not wall-clock seconds. API, demo with its login
 dependency and iPhone stay on their original runners. The planner evaluates
-all 81 assignments of the four other projects and only changes the split
+81 assignments and excludes the 27 that place isolated-user-tests on the API
+runner to reduce concurrent farm writes. It only changes the split
 when the highest estimated load decreases. Review **Matrix assignment** in
 the quality summary. The merge validates the plan from every runner. Timing
 comparisons and stability signals separate different assignments.

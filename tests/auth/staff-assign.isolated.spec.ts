@@ -6,6 +6,9 @@ import { STAFF_AGE } from 'src/helpers/testDataHelpers';
 test.use({ storageState: undefined });
 
 test.describe('Staff Assignment Management', () => {
+  // Avoid overlapping field and assignment writes to the shared Rolnopol database.
+  test.describe.configure({ mode: 'default' });
+
   let fieldName: string;
   let fullName: string;
 

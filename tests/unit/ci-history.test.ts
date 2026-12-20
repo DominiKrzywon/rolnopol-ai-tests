@@ -86,6 +86,16 @@ test('uses a median only when comparable attempts exist', () => {
 });
 
 test('balances whole projects only after three matching complete samples', () => {
+  // Approximate project costs in seconds from CI run #49.
+  const seconds: Record<string, number> = {
+    'api-tests': 5,
+    'smoke-tests': 8,
+    'demo-user-tests': 1,
+    'no-auth-tests': 77,
+    'isolated-user-tests': 78,
+    'mobile-pixel-5': 42,
+    'mobile-iPhone-13': 144,
+  };
   const rows = [1, 2, 3].map((n) => {
     const r = record(n);
     r.mode = 'matrix';
@@ -97,7 +107,7 @@ test('balances whole projects only after three matching complete samples', () =>
           .map((project) => ({
             project,
             status: 'passed',
-            durationMs: project === 'no-auth-tests' ? 80 : 20,
+            durationMs: seconds[project] * 1000,
             attempts: [],
           })),
       },
@@ -118,6 +128,7 @@ test('balances whole projects only after three matching complete samples', () =>
     Object.values(defaultPlan).flat().sort(),
   );
   expect(chosen.desktop).toContain('demo-user-tests');
+  expect(chosen.api).not.toContain('isolated-user-tests');
   expect(() =>
     validatePlan({ ...chosen, api: ['api-tests', 'api-tests'] }),
   ).toThrow(/assignment/);
